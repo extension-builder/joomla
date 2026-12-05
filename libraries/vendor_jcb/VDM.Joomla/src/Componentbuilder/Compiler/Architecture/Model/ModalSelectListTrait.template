@@ -1,0 +1,291 @@
+<?php
+/**
+ * @license GNU General Public License version 2 or later; see LICENSE.txt
+ */
+
+namespace ###COMPONENT_NAMESPACE###\Administrator\Model;
+
+use ###COMPONENT_NAMESPACE###\Administrator\Helper\ModalContextHelper;
+use Joomla\CMS\Language\Text;
+use Joomla\Database\ParameterType;
+
+defined('_JEXEC') or die;
+
+/**
+ * Request-local filters for a generated ModalSelect target.
+ */
+trait ModalSelectListTrait
+{
+	private ?array $modalContext = null;
+	private int $modalStart = 0;
+	private ?array $modalNavigation = null;
+
+	/**
+	 * Read only an enhanced list picker. Ordinary list and edit requests keep their normal state.
+	 */
+	private function beginModalPicker($input): void
+	{
+		if ($input->getCmd('layout') !== 'modal')
+		{
+			return;
+		}
+
+		$raw = $input->get('jcb_modal', null, 'raw');
+		$handle = $input->get('jcb_modal_opening', null, 'raw');
+		if ($handle !== null)
+		{
+			if (!is_string($handle) || !preg_match('/^[0-9a-f]{32}$/D', $handle))
+			{
+				throw new \RuntimeException(Text::_('JCB_MODAL_CONTEXT_INVALID'), 400);
+			}
+			$raw = ModalContextHelper::load($this->app->getSession(), $this->getName(), $handle);
+			if ($raw === null)
+			{
+				throw new \RuntimeException(Text::_('JCB_MODAL_CONTEXT_EXPIRED'), 410);
+			}
+		}
+		elseif ($raw === null)
+		{
+			return;
+		}
+
+		$data = is_string($raw) ? json_decode($raw, true, 12) : null;
+		if (!is_array($data) || !is_string($data['opening'] ?? null)
+			|| !preg_match('/^[0-9a-f]{32}$/D', $data['opening'])
+			|| ($handle !== null && $data['opening'] !== $handle))
+		{
+			throw new \RuntimeException(Text::_('JCB_MODAL_CONTEXT_INVALID'), 400);
+		}
+
+		$key = $data['key'] ?? 'id';
+		$visibility = $data['visibility'] ?? 'show';
+		if (!is_string($key) || !isset(self::MODAL_PICKER_KEYS[$key])
+			|| $key !== $input->get('titleKey', 'id', 'word')
+			|| !in_array($visibility, ['show', 'hide_preset', 'hide_all'], true))
+		{
+			throw new \RuntimeException(Text::_('JCB_MODAL_CONTEXT_INVALID'), 400);
+		}
+
+		$initial = ($data['initial'] ?? true) === true && !$input->getInt('jcb_modal_continue');
+		$presets = $this->normalizeModalFilters(array_key_exists('presets', $data) ? $data['presets'] : []);
+		$cascade = $this->normalizeModalFilters(array_key_exists('cascade', $data) ? $data['cascade'] : []);
+		if (in_array('', $cascade, true) || in_array([], $cascade, true))
+		{
+			throw new \RuntimeException(Text::_('JCB_MODAL_CONTEXT_INVALID'), 400);
+		}
+		$exclude = $this->normalizeModalValues(array_key_exists('exclude', $data) ? $data['exclude'] : [], self::MODAL_PICKER_KEYS[$key]);
+		$ui = $initial || !is_array($data['ui'] ?? null) ? [] : $data['ui'];
+		$this->modalContext = [
+			'presets' => $presets, 'cascade' => $cascade, 'exclude' => $exclude, 'key' => $key,
+			'visibility' => $visibility, 'opening' => $data['opening'], 'initial' => false,
+		];
+
+		// Search tools can reset a page when reading filters. Keep the requested offset before that happens.
+		$this->modalStart = $initial ? 0 : max(0, $input->getInt('limitstart'));
+		$this->context .= '.picker.' . $data['opening'];
+		$registry = $this->app->getSession()->get('registry');
+		if ($registry !== null)
+		{
+			$registry->remove($this->context);
+		}
+
+		// Seed Joomla's normal request readers without persisting the original modal list's user state.
+		$filters = $input->get('filter', null, 'array');
+		$list = $input->get('list', null, 'array');
+		if ($initial)
+		{
+			$filters = array_replace(is_array($filters) ? $filters : [], $presets, $cascade);
+		}
+		else
+		{
+			// A submitted group replaces the prior group, including cleared multi-select controls.
+			$filters = is_array($filters) ? $filters : ($ui['filter'] ?? []);
+			$list = is_array($list) ? $list : ($ui['list'] ?? []);
+		}
+		if ($visibility === 'hide_all')
+		{
+			$filters = array_replace($presets, $cascade);
+		}
+		if (!$initial && ($filters != ($ui['filter'] ?? []) || $list != ($ui['list'] ?? [])))
+		{
+			$this->modalStart = 0;
+		}
+		$input->set('filter', is_array($filters) ? $filters : []);
+		$input->set('list', is_array($list) ? $list : []);
+	}
+
+	/**
+	 * Normalize named filter input against the query handlers generated for this target.
+	 */
+	private function normalizeModalFilters($filters): array
+	{
+		if (!is_array($filters))
+		{
+			throw new \RuntimeException(Text::_('JCB_MODAL_CONTEXT_INVALID'), 400);
+		}
+
+		$result = [];
+		foreach ($filters as $name => $value)
+		{
+			$type = self::MODAL_PICKER_FILTERS[$name] ?? null;
+			if ($type === null)
+			{
+				throw new \RuntimeException(Text::_('JCB_MODAL_CONTEXT_INVALID'), 400);
+			}
+
+			$isMulti = substr($type, -2) === '[]';
+			if (is_array($value) && !$isMulti)
+			{
+				throw new \RuntimeException(Text::_('JCB_MODAL_CONTEXT_INVALID'), 400);
+			}
+			$values = $this->normalizeModalValues(is_array($value) ? $value : [$value], rtrim($type, '[]'));
+			$result[$name] = is_array($value) ? $values : ($values[0] ?? '');
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Accept only flat, typed values and produce a stable set for query binding and caching.
+	 */
+	private function normalizeModalValues($values, string $type): array
+	{
+		if (!is_array($values) || !array_is_list($values))
+		{
+			throw new \RuntimeException(Text::_('JCB_MODAL_CONTEXT_INVALID'), 400);
+		}
+		$result = [];
+		foreach ($values as $value)
+		{
+			if (!is_int($value) && !is_string($value))
+			{
+				throw new \RuntimeException(Text::_('JCB_MODAL_CONTEXT_INVALID'), 400);
+			}
+			if ($value === '')
+			{
+				continue;
+			}
+			if ($type === 'integer')
+			{
+				if (!preg_match('/^-?[0-9]+$/D', (string) $value))
+				{
+					throw new \RuntimeException(Text::_('JCB_MODAL_CONTEXT_INVALID'), 400);
+				}
+				$canonical = ltrim(ltrim((string) $value, '-'), '0');
+				$canonical = $canonical === '' ? '0' : (((string) $value)[0] === '-' ? '-' : '') . $canonical;
+				if ((string) (int) $canonical !== $canonical)
+				{
+					throw new \RuntimeException(Text::_('JCB_MODAL_CONTEXT_INVALID'), 400);
+				}
+				$value = (int) $canonical;
+			}
+			else
+			{
+				$value = (string) $value;
+			}
+			$result[(string) $value] = $value;
+		}
+		ksort($result, SORT_STRING);
+
+		return array_values($result);
+	}
+
+	/**
+	 * Reapply fixed values after Joomla has processed editable filters and snapshot this request's controls.
+	 */
+	private function finishModalPicker($input): void
+	{
+		if ($this->modalContext === null)
+		{
+			return;
+		}
+		$fixed = $this->modalContext['visibility'] === 'show' ? [] : $this->modalContext['presets'];
+		foreach (array_replace($fixed, $this->modalContext['cascade']) as $name => $value)
+		{
+			$this->setState('filter.' . $name, $value);
+		}
+		$limit = (int) $this->state->get('list.limit', 0);
+		$this->setState('list.start', $limit > 0 ? intdiv($this->modalStart, $limit) * $limit : 0);
+		$this->modalContext['ui'] = [
+			'filter' => $input->get('filter', [], 'array'),
+			'list' => $input->get('list', [], 'array'),
+		];
+
+		// Only the response (or its bounded session handle) carries the next request's UI context.
+		$registry = $this->app->getSession()->get('registry');
+		if ($registry !== null)
+		{
+			$registry->remove($this->context);
+		}
+	}
+
+	/**
+	 * The continued context for the generated modal layout. Null on an ordinary list.
+	 */
+	public function getModalContext(): ?array
+	{
+		return $this->modalContext;
+	}
+
+	/**
+	 * Filtering controls supplied by the owner and fixed for the lifetime of this dialog.
+	 */
+	public function getModalHiddenFilters(): array
+	{
+		if ($this->modalContext === null)
+		{
+			return [];
+		}
+		if ($this->modalContext['visibility'] === 'hide_all')
+		{
+			return array_keys(self::MODAL_PICKER_FILTERS);
+		}
+		$hidden = $this->modalContext['cascade'];
+		if ($this->modalContext['visibility'] === 'hide_preset')
+		{
+			$hidden += $this->modalContext['presets'];
+		}
+
+		return array_keys($hidden);
+	}
+
+	/**
+	 * Forward the picker through form submissions and pagination links without oversized URLs.
+	 */
+	public function getModalNavigation(): array
+	{
+		if ($this->modalContext === null)
+		{
+			return [];
+		}
+		if ($this->modalNavigation === null)
+		{
+			$payload = json_encode($this->modalContext, JSON_THROW_ON_ERROR);
+			$this->modalNavigation = ['jcb_modal' => $payload];
+			if (strlen(rawurlencode($payload)) > 1300)
+			{
+				$opening = $this->modalContext['opening'];
+				ModalContextHelper::store($this->app->getSession(), $this->getName(), $opening, $payload);
+				$this->modalNavigation = ['jcb_modal_opening' => $opening, 'jcb_modal_continue' => '1'];
+			}
+		}
+
+		return $this->modalNavigation;
+	}
+
+	/**
+	 * Apply sibling exclusions to the native filtered list before Joomla counts or paginates it.
+	 */
+	protected function getListQuery()
+	{
+		$query = $this->getListQueryBeforeModalExclusion();
+		if ($this->modalContext !== null && $this->modalContext['exclude'] !== [])
+		{
+			$key = $this->modalContext['key'];
+			$type = self::MODAL_PICKER_KEYS[$key] === 'integer' ? ParameterType::INTEGER : ParameterType::STRING;
+			$query->whereNotIn($this->getDatabase()->quoteName('a.' . $key), $this->modalContext['exclude'], $type);
+		}
+
+		return $query;
+	}
+}

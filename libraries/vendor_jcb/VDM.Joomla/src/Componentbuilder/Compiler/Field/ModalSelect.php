@@ -24,6 +24,14 @@ use VDM\Joomla\Componentbuilder\Compiler\Builder\ContentMulti;
 final class ModalSelect
 {
 	/**
+	 * Optional XML properties which configure the generated modal picker.
+	 *
+	 * @var    string[]
+	 * @since  6.3.0
+	 */
+	public const OPTIONS = ['unique_in_subform', 'modal_filters', 'cascade_filters', 'modal_filter_visibility'];
+
+	/**
 	 * The Structure Class.
 	 *
 	 * @var   Structure
@@ -59,6 +67,99 @@ final class ModalSelect
 	{
 		$this->structure = $structure;
 		$this->contentmulti = $contentmulti;
+	}
+
+	/**
+	 * Compile the author-facing properties before extracting the native field metadata.
+	 *
+	 * @param   array  $attributes   Field XML attributes.
+	 * @param   bool   $repeatable   Whether the field is inside a repeatable row.
+	 *
+	 * @return  array  The regular ModalSelect relationship metadata.
+	 * @throws  \InvalidArgumentException  When an authored option is invalid.
+	 * @since   6.3.0
+	 */
+	public function prepare(array &$attributes, bool $repeatable): array
+	{
+		$options = array_intersect_key($attributes, array_flip(self::OPTIONS));
+		if ($options === [])
+		{
+			return $this->extract($attributes);
+		}
+
+		$attributes = array_diff_key($attributes, $options);
+		$field = (string) ($attributes['name'] ?? 'ModalSelect');
+		$unique = strtolower(trim((string) ($options['unique_in_subform'] ?? 'false')));
+		if (!in_array($unique, ['', 'false', '0', 'true', '1'], true))
+		{
+			throw new \InvalidArgumentException("ModalSelect {$field}: unique_in_subform expects true or false.");
+		}
+
+		$visibility = trim((string) ($options['modal_filter_visibility'] ?? 'show'));
+		if (!in_array($visibility, ['', 'show', 'hide_preset', 'hide_all'], true))
+		{
+			throw new \InvalidArgumentException("ModalSelect {$field}: invalid modal_filter_visibility '{$visibility}'.");
+		}
+
+		$browser = [];
+		if ($repeatable && in_array($unique, ['true', '1'], true))
+		{
+			$browser['data-jcb-unique-in-subform'] = 'true';
+		}
+		if ($visibility === 'hide_preset' || $visibility === 'hide_all')
+		{
+			$browser['data-jcb-modal-filter-visibility'] = $visibility;
+		}
+
+		$targets = [];
+		foreach (['modal_filters', 'cascade_filters'] as $option)
+		{
+			$value = trim((string) ($options[$option] ?? ''));
+			if ($value === '')
+			{
+				continue;
+			}
+
+			$bindings = [];
+			foreach (explode(',', $value) as $binding)
+			{
+				if (!preg_match('/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(row|parent|form)\.([A-Za-z_][A-Za-z0-9_]*)\s*$/D', $binding, $match))
+				{
+					throw new \InvalidArgumentException("ModalSelect {$field}: invalid {$option} binding '{$binding}'.");
+				}
+				[, $target, $scope, $source] = $match;
+				if (isset($targets[$target]))
+				{
+					throw new \InvalidArgumentException("ModalSelect {$field}: target filter '{$target}' is mapped more than once.");
+				}
+				$targets[$target] = true;
+				if ($repeatable || $scope === 'form')
+				{
+					$bindings[] = "{$target}={$scope}.{$source}";
+				}
+			}
+			if ($bindings !== [])
+			{
+				$browser['data-jcb-' . str_replace('_', '-', $option)] = implode(',', $bindings);
+			}
+		}
+		if ($browser !== [])
+		{
+			// titleKey is the key returned by the picker. sql_title_key looks up its title.
+			$url = str_replace('###component###', 'component', (string) ($attributes['urlSelect'] ?? ''));
+			parse_str((string) parse_url(html_entity_decode($url, ENT_QUOTES | ENT_XML1), PHP_URL_QUERY), $query);
+			$key = $query['titleKey'] ?? 'id';
+			if (!is_string($key) || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $key))
+			{
+				throw new \InvalidArgumentException("ModalSelect {$field}: invalid selector return key.");
+			}
+
+			$attributes += $browser;
+			$attributes['data-jcb-field'] = $field;
+			$attributes['data-jcb-key'] = $key;
+		}
+
+		return $this->extract($attributes);
 	}
 
 	/**
@@ -157,4 +258,3 @@ final class ModalSelect
 		];
 	}
 }
-

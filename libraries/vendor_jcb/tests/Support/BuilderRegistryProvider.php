@@ -103,6 +103,7 @@ final class BuilderRegistryProvider
 		'Lists',
 		'MainTextField',
 		'MetaData',
+		'ModalSelect',
 		'ModelBasicField',
 		'ModelExpertField',
 		'ModelExpertFieldInitiator',

@@ -350,18 +350,19 @@ final class FieldString implements Fieldtypeinterface
 	 * @param   string      $nameListCode     The list view name
 	 * @param   array       $placeholders     The placeholder map
 	 * @param   string      $taber            The tab string
+	 * @param   bool        $parentRepeatable  Whether an outer subform owns a repeating row.
 	 *
 	 * @return  string  The field XML string
 	 * @since   5.1.1
 	 */
 	private function buildSpecialField(array &$fieldAttributes, string $name, array &$subform, string $typeName, string $langView,
-		string $nameSingleCode, string $nameListCode, array $placeholders, string $taber): string
+		string $nameSingleCode, string $nameListCode, array $placeholders, string $taber, bool $parentRepeatable = false): string
 	{
 		if ($typeName === 'subform')
 		{
 			return $this->buildSubformField(
 				$fieldAttributes, $name, $subform, $typeName, $langView,
-				$nameSingleCode, $nameListCode, $placeholders, $taber
+				$nameSingleCode, $nameListCode, $placeholders, $taber, $parentRepeatable
 			);
 		}
 
@@ -473,13 +474,17 @@ final class FieldString implements Fieldtypeinterface
 	 * @param   string      $nameListCode     The list view name
 	 * @param   array       $placeholders     The placeholder map
 	 * @param   string      $taber            The tab string
+	 * @param   bool        $parentRepeatable  Whether an outer subform owns a repeating row.
 	 *
 	 * @return  string  The subform field XML string
 	 * @since   5.1.1
 	 */
 	private function buildSubformField(array &$fieldAttributes, string $name, array &$subform, string $typeName, string $langView,
-		string $nameSingleCode, string $nameListCode, array $placeholders, string $taber): string
+		string $nameSingleCode, string $nameListCode, array $placeholders, string $taber, bool $parentRepeatable): string
 	{
+		$inRepeatableRow = $parentRepeatable
+			|| in_array((string) ($fieldAttributes['multiple'] ?? ''), ['true', '1', 'multiple'], true);
+
 		$field = PHP_EOL . Indent::_(2) . $taber . "<!--"
 			. Line::_(__LINE__, __CLASS__) . " " . ucfirst($name)
 			. " Field. Type: " . StringHelper::safe($typeName, 'F') . ". (joomla) -->";
@@ -551,7 +556,7 @@ final class FieldString implements Fieldtypeinterface
 
 			if ($r_typeName === 'ModalSelect')
 			{
-				$r_fieldValues['custom'] = $this->modalselect->extract($r_fieldValues);
+				$r_fieldValues['custom'] = $this->modalselect->prepare($r_fieldValues, $inRepeatableRow);
 			}
 
 			$subform[$r_name] = [
@@ -577,7 +582,7 @@ final class FieldString implements Fieldtypeinterface
 					$subform[$r_name]['fields'] = [];
 					$field .= $this->getSubformField(
 						'special', $r_fieldValues, $r_name, $subform[$r_name]['fields'], $r_typeName, $langView,
-						$nameSingleCode, $nameListCode, $placeholders, $r_optionArray, null, $r_taber
+						$nameSingleCode, $nameListCode, $placeholders, $r_optionArray, null, $r_taber, $inRepeatableRow
 					);
 				}
 			}
@@ -649,13 +654,14 @@ final class FieldString implements Fieldtypeinterface
 	 * @param   array|null  $optionArray      The option bucket array used to set the field options if needed.
 	 * @param   array|null  $custom           Used when field is from config
 	 * @param   string      $taber            The tabs to add in layout
+	 * @param   bool        $parentRepeatable  Whether an outer subform owns a repeating row.
 	 *
 	 * @return  string   The field in a string
 	 * @since   5.1.1
 	 */
 	private function getSubformField(string $setType, array &$fieldAttributes, string $name, array &$subform,
 		string $typeName, string $langView, string $nameSingleCode, string $nameListCode,
-		array $placeholders, ?array &$optionArray, ?array $custom = null, string $taber = ''): string
+		array $placeholders, ?array &$optionArray, ?array $custom = null, string $taber = '', bool $parentRepeatable = false): string
 	{
 		$this->counter->field++;
 
@@ -672,7 +678,7 @@ final class FieldString implements Fieldtypeinterface
 
 			case 'special':
 				return $this->buildSpecialField($fieldAttributes, $name, $subform, $typeName, $langView,
-					$nameSingleCode, $nameListCode, $placeholders, $taber);
+					$nameSingleCode, $nameListCode, $placeholders, $taber, $parentRepeatable);
 
 			case 'custom':
 				return $this->buildCustomField($fieldAttributes, $name, $typeName, $langView,
@@ -1086,4 +1092,3 @@ final class FieldString implements Fieldtypeinterface
 		return $linker;
 	}
 }
-

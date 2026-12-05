@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\CoversNamespace;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use stdClass;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\AdminViews\ListView;
+use VDM\Joomla\Componentbuilder\Compiler\Architecture\AdminViews\ViewBody;
 use VDM\Joomla\Componentbuilder\Compiler\Builder\ContentMulti;
 use VDM\Joomla\Componentbuilder\Compiler\Builder\ContentOne;
 use VDM\Joomla\Componentbuilder\Compiler\Builder\EximportView;
@@ -72,6 +73,21 @@ final class ListViewTest extends ArchitectureTestCase
 
 		$this->assertIsArray($written);
 		$this->assertNotSame([], $written);
+	}
+
+	/**
+	 * Preserve the modal layout insertion points until the declaring fields are known.
+	 *
+	 * @return  void
+	 * @since   6.3.0
+	 */
+	public function testNativeListBodyDefersModalPresentation(): void
+	{
+		$body = $this->createMock(ViewBody::class);
+		$body->expects($this->once())->method('getModalTemplate')->with('demo', 'demos')->willReturn('deferred body');
+		$this->build($this->view('demos'), ['viewbody' => $body]);
+
+		$this->assertSame('deferred body', $this->multi->get('demos|VIEWS_MODAL_BODY'));
 	}
 
 	/**

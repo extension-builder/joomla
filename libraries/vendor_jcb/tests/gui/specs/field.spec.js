@@ -114,6 +114,26 @@ for (const type of ['Note', 'Spacer']) {
 	});
 }
 
+test('ModalSelect offers optional contextual picker settings in the field editor', async ({ page }) => {
+	await openView(page, 'field');
+	await page.getByRole('tab', { name: 'Set Properties', exact: true }).click();
+	await chooseFieldType(page, 'ModalSelect');
+
+	for (const [name, defaultValue] of Object.entries({
+		unique_in_subform: 'false',
+		modal_filters: '',
+		cascade_filters: '',
+		modal_filter_visibility: 'show'
+	})) {
+		const row = page.locator('.subform-repeatable-group').filter({
+			has: page.locator('select option:checked[value="' + name + '"]')
+		});
+		const value = row.locator('textarea[id$="__value"]');
+		await expect(value, name + ' is editable').toBeEditable();
+		await expect(value, name + ' defaults to the native picker behavior').toHaveValue(defaultValue);
+	}
+});
+
 test('Changing a Note to a Text field restores the database type requirement', async ({ page }) => {
 	await openView(page, 'field');
 	await selectFieldType(page, 'Note');

@@ -15,6 +15,7 @@ namespace VDM\Joomla\Tests\Componentbuilder\Compiler\Architecture;
 use PHPUnit\Framework\Attributes\CoversNamespace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
+use VDM\Joomla\Componentbuilder\Compiler\Architecture\AdminViews\ModalSelectPresentation;
 use VDM\Joomla\Componentbuilder\Compiler\Builder\AdminFilterType;
 use VDM\Joomla\Componentbuilder\Compiler\Interfaces\EventInterface;
 use VDM\Joomla\Componentbuilder\Compiler\Templatelayout\Data as TemplatelayoutData;
@@ -212,6 +213,30 @@ final class VersionedViewBodyRendererTest extends ArchitectureTestCase
 		$this->assertStringNotContainsString("loadTemplate('toolbar')", $body);
 		$this->assertStringNotContainsString('bootstrap.renderModal', $body);
 		$this->assertStringNotContainsString('filter_order', $body);
+	}
+
+	/**
+	 * A target declared by a later form can be enhanced without replaying extension events.
+	 *
+	 * @return  void
+	 * @since   6.3.0
+	 */
+	public function testModalTargetsAreResolvedAfterAllFieldsHaveBeenBuilt(): void
+	{
+		$type = new AdminFilterType();
+		$type->set('articles', 2);
+		$subject = $this->viewBody('JoomlaSix', $type);
+		$template = $subject->getModalTemplate('article', 'articles');
+		$ordinary = $subject->getModal('article', 'articles');
+
+		$this->assertSame($ordinary, ModalSelectPresentation::prepare($template, false));
+		$this->assertStringNotContainsString('###JCB_MODAL_', $ordinary);
+		$this->assertStringNotContainsString('getModalNavigation', $ordinary);
+		$enhanced = ModalSelectPresentation::prepare($template, true);
+		$this->assertStringNotContainsString('###JCB_MODAL_', $enhanced);
+		$this->assertStringContainsString('getModalNavigation()', $enhanced);
+		$this->assertStringContainsString('joomla.searchtools.default.list', $enhanced);
+		$this->assertLessThan(strpos($enhanced, 'if (empty($this->items))'), strpos($enhanced, 'foreach ($modalNavigation'));
 	}
 
 	/**

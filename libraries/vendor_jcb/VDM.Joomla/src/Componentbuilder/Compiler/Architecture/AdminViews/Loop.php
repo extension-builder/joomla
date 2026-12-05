@@ -13,6 +13,7 @@ namespace VDM\Joomla\Componentbuilder\Compiler\Architecture\AdminViews;
 
 
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\View\Placeholders as ViewPlaceholders;
+use VDM\Joomla\Componentbuilder\Compiler\Architecture\Model\ModalSelect as ModalSelectModel;
 use VDM\Joomla\Componentbuilder\Compiler\Component;
 use VDM\Joomla\Componentbuilder\Compiler\Config;
 use VDM\Joomla\Componentbuilder\Compiler\Creator\Helper as CreatorHelper;
@@ -91,6 +92,14 @@ final class Loop
 	protected ViewPlaceholders $viewplaceholders;
 
 	/**
+	 * Finalizes modal targets once every owner form has been collected.
+	 *
+	 * @var   ModalSelectModel
+	 * @since 6.3.0
+	 */
+	protected ModalSelectModel $modalSelect;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Config           $config               The Config Class.
@@ -101,6 +110,7 @@ final class Loop
 	 * @param Shared           $shared               The AdminViews Shared Class.
 	 * @param ListLink         $listlink             The AdminViews ListLink Class.
 	 * @param ViewPlaceholders $viewplaceholders     The View Placeholders Class.
+	 * @param ModalSelectModel $modalSelect           The modal target finalizer.
 	 *
 	 * @since 6.1.7
 	 */
@@ -111,7 +121,8 @@ final class Loop
 		ListView $listview,
 		Shared $shared,
 		ListLink $listlink,
-		ViewPlaceholders $viewplaceholders)
+		ViewPlaceholders $viewplaceholders,
+		ModalSelectModel $modalSelect)
 	{
 		$this->config = $config;
 		$this->component = $component;
@@ -121,6 +132,7 @@ final class Loop
 		$this->shared = $shared;
 		$this->listlink = $listlink;
 		$this->viewplaceholders = $viewplaceholders;
+		$this->modalSelect = $modalSelect;
 	}
 
 	/**
@@ -136,7 +148,8 @@ final class Loop
 		$viewarray            = [];
 		$site_edit_view_array = [];
 		// start dynamic build
-		foreach ($this->component->get('admin_views') as $view)
+		$adminViews = $this->component->get('admin_views');
+		foreach ($adminViews as $view)
 		{
 			// set the target
 			$this->config->build_target = 'admin';
@@ -190,8 +203,10 @@ final class Loop
 			);
 		}
 
+		// A later edit form can target a list already built earlier in this loop.
+		$this->modalSelect->finalize($adminViews);
+
 		// the two arrays the component-wide build reads back
 		return [$viewarray, $site_edit_view_array];
 	}
 }
-
