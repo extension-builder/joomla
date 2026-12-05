@@ -100,6 +100,14 @@ final class Loop
 	protected ModalSelectModel $modalSelect;
 
 	/**
+	 * Packages site pickers after the complete admin view map is available.
+	 *
+	 * @var   SiteModalSelect
+	 * @since 6.3.0
+	 */
+	protected SiteModalSelect $siteModalSelect;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Config           $config               The Config Class.
@@ -111,6 +119,7 @@ final class Loop
 	 * @param ListLink         $listlink             The AdminViews ListLink Class.
 	 * @param ViewPlaceholders $viewplaceholders     The View Placeholders Class.
 	 * @param ModalSelectModel $modalSelect           The modal target finalizer.
+	 * @param SiteModalSelect  $siteModalSelect      The site picker compiler.
 	 *
 	 * @since 6.1.7
 	 */
@@ -122,7 +131,8 @@ final class Loop
 		Shared $shared,
 		ListLink $listlink,
 		ViewPlaceholders $viewplaceholders,
-		ModalSelectModel $modalSelect)
+		ModalSelectModel $modalSelect,
+		SiteModalSelect $siteModalSelect)
 	{
 		$this->config = $config;
 		$this->component = $component;
@@ -133,6 +143,7 @@ final class Loop
 		$this->listlink = $listlink;
 		$this->viewplaceholders = $viewplaceholders;
 		$this->modalSelect = $modalSelect;
+		$this->siteModalSelect = $siteModalSelect;
 	}
 
 	/**
@@ -205,6 +216,7 @@ final class Loop
 
 		// A later edit form can target a list already built earlier in this loop.
 		$this->modalSelect->finalize($adminViews);
+		$this->siteModalSelect->build($adminViews, $site_edit_view_array);
 
 		// the two arrays the component-wide build reads back
 		return [$viewarray, $site_edit_view_array];

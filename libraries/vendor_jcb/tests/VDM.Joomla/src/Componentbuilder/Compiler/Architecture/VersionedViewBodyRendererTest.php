@@ -263,6 +263,49 @@ final class VersionedViewBodyRendererTest extends ArchitectureTestCase
 	}
 
 	/**
+	 * The frontend picker keeps the native list hooks and partials, including on filter POST.
+	 *
+	 * @return  void
+	 * @since   6.3.0
+	 */
+	public function testSiteModalKeepsHooksAndSubmitsToItsProtectedTask(): void
+	{
+		$seen = [];
+		$subject = $this->viewBody('JoomlaFive', null, null, $this->recordingEvent($seen));
+		$site = $subject->getModal('country', 'countries', true);
+		$this->assertStringContainsString('action="<?php echo $this->siteModalUrl(); ?>"', $site);
+		$this->assertStringContainsString('name="task" value="display.jcbModalSelect"', $site);
+		$this->assertStringNotContainsString('view=countries', $site);
+		$this->assertStringContainsString("\$this->loadTemplate('body')", $site);
+		$this->assertSame([
+			'jcb_ce_onSetModalViewsBodyTop', 'jcb_ce_onSetModalViewsFormTop',
+			'jcb_ce_onSetModalViewsFormBottom', 'jcb_ce_onSetDefaultViewsBodyBottom',
+		], $seen);
+		$this->assertStringContainsString('view=countries&layout=modal', $subject->getModal('country', 'countries'));
+	}
+
+	/**
+	 * Enhanced site lists use scoped navigation and preserve the parent's search visibility.
+	 *
+	 * @return  void
+	 * @since   6.3.0
+	 */
+	public function testEnhancedSiteModalRetainsScopedNavigationAndFilterPresentation(): void
+	{
+		$filters = new AdminFilterType();
+		$filters->set('countries', 2);
+		$subject = $this->viewBody('JoomlaSix', $filters);
+		$site = $subject->getModal('country', 'countries', true, true);
+		$this->assertStringContainsString('$this->siteModalUrl()', $site);
+		$this->assertStringContainsString('name="task" value="display.jcbModalSelect"', $site);
+		$this->assertStringContainsString('$model->getModalNavigation()', $site);
+		$this->assertStringContainsString('$model->getModalHiddenFilters()', $site);
+		$this->assertStringNotContainsString('setAdditionalUrlParam(', $site);
+		$this->assertStringNotContainsString('###JCB_MODAL_', $site);
+		$this->assertStringNotContainsString('getModalNavigation', $subject->getModal('country', 'countries', true));
+	}
+
+	/**
 	 * The modal body closes on the default-views bottom event.
 	 *
 	 * The trailing event name does not match its modal siblings. That is the

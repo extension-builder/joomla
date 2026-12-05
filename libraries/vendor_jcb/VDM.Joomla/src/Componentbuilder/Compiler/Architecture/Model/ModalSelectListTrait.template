@@ -283,7 +283,17 @@ trait ModalSelectListTrait
 		{
 			$key = $this->modalContext['key'];
 			$type = self::MODAL_PICKER_KEYS[$key] === 'integer' ? ParameterType::INTEGER : ParameterType::STRING;
-			$query->whereNotIn($this->getDatabase()->quoteName('a.' . $key), $this->modalContext['exclude'], $type);
+			$bindings = $query->bindArray($this->modalContext['exclude'], $type);
+			$exclude = $this->getDatabase()->quoteName('a.' . $key) . ' NOT IN (' . implode(',', $bindings) . ')';
+			if ($query->where === null)
+			{
+				$query->where($exclude);
+			}
+			else
+			{
+				// A custom list may join existing conditions with OR. Narrow the complete visibility rule.
+				$query->andWhere($exclude);
+			}
 		}
 
 		return $query;

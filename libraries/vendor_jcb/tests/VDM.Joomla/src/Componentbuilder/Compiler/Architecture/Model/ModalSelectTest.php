@@ -146,6 +146,29 @@ final class ModalSelectTest extends ArchitectureTestCase
 	}
 
 	/**
+	 * Sibling exclusions must narrow both branches of a developer's OR-based visibility rule.
+	 *
+	 * @return  void
+	 * @since   6.3.0
+	 */
+	public function testSiblingExclusionsPreserveAnAuthoredOrScope(): void
+	{
+		$model = $this->model($this->modelClass(), new Registry(), [
+			'layout' => 'modal', 'titleKey' => 'guid',
+			'jcb_modal' => json_encode(['opening' => str_repeat('c', 32), 'key' => 'guid', 'exclude' => ['001', '003']]),
+		]);
+		$model->setState('author.shared_scope', true);
+		$db = new SqliteDriver(['driver' => 'sqlite', 'version' => 3, 'database' => ':memory:']);
+		$model->setDatabase($db);
+		$db->setQuery('CREATE TABLE students (id INTEGER PRIMARY KEY, guid TEXT, title TEXT, campus INTEGER)')->execute();
+		$db->setQuery("INSERT INTO students VALUES (1, '001', 'Ann', 14), (2, '002', 'Bob', 14),"
+			. " (3, '003', 'Shared', 16), (4, '004', 'Shared', 16), (5, '005', 'Other', 16)")->execute();
+
+		$this->assertSame(2, $model->getTotal());
+		$this->assertEqualsCanonicalizing(['002', '004'], array_column($model->getItems(), 'guid'));
+	}
+
+	/**
 	 * A hidden preset stays fixed through Clear, including a zero publication state and an empty mapped search.
 	 *
 	 * @return  void
@@ -252,6 +275,10 @@ final class ModalSelectTest extends ArchitectureTestCase
 			{
 				$db = $this->getDatabase();
 				$query = $db->createQuery()->select('*')->from('students AS a');
+				if ($this->getState('author.shared_scope'))
+				{
+					$query->where(['a.campus = 14', "a.title = 'Shared'"], 'OR');
+				}
 				if (($campus = $this->getState('filter.campus')) !== null)
 				{
 					$query->where('a.campus = ' . (int) $campus);

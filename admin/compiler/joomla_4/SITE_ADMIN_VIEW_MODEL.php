@@ -137,7 +137,8 @@ class ###View###Model extends AdminModel
 	public function getForm($data = [], $loadData = true, $options = array('control' => 'jform'))
 	{
 		// set load data option
-		$options['load_data'] = $loadData;###JMODELADMIN_GETFORM###
+		$options['load_data'] = $loadData;###SITE_GETFORM_BODY######SITE_MODAL_SELECT_PREPARE###
+		return $form;
 	}
 
 	/**
@@ -353,7 +354,7 @@ class ###View###Model extends AdminModel
 	 * @since   1.6
 	 */
 	public function save($data)
-	{
+	{###SITE_MODAL_SELECT_VALIDATE###
 		$app = Joomla___39403062_84fb_46e0_bac4_0023f766e827___Power::getApplication();
 		$input = method_exists($app, 'getInput') ? $app->getInput() : $app->input;
 		$filter = Joomla___193deb3e_0c3e_4610_8e55_450e463095b4___Power::getInstance();
@@ -377,7 +378,7 @@ class ###View###Model extends AdminModel
 		}###TITLEALIASFIX###
 
 		if (parent::save($data))
-		{
+		{###SITE_MODAL_SELECT_SAVED###
 			return true;
 		}
 		return false;
@@ -484,5 +485,5 @@ class ###View###Model extends AdminModel
 
 		$this->setError(Joomla___ba6326ef_cb79_4348_80f4_ab086082e3c5___Power::sprintf($error, $field));
 		return false;
-	}###GENERATENEWTITLE###
+	}###GENERATENEWTITLE######SITE_MODAL_SELECT_RECORD_PERMISSION###
 }

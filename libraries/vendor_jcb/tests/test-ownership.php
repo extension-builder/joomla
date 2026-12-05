@@ -2308,6 +2308,10 @@ return [
 		'mode' => 'contract',
 		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/AdminViews/SharedTest.php'
 	],
+	'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/AdminViews/SiteModalSelect.php' => [
+		'mode' => 'unit',
+		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/AdminViews/SiteModalSelectTest.php'
+	],
 	'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/CustomAdminViews/Builder.php' => [
 		'mode' => 'contract',
 		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/CustomAdminViews/BuilderTest.php'
@@ -3247,6 +3251,10 @@ return [
 	'VDM.Joomla/src/Componentbuilder/Compiler/Field/ModalSelect.php' => [
 		'mode' => 'contract',
 		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Field/ModalSelectTest.php'
+	],
+	'VDM.Joomla/src/Componentbuilder/Compiler/Field/SiteModalSelect.php' => [
+		'mode' => 'unit',
+		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Field/SiteModalSelectTest.php'
 	],
 	'VDM.Joomla/src/Componentbuilder/Compiler/Field/Name.php' => [
 		'mode' => 'contract',

@@ -27,11 +27,12 @@ final class ModalSelectPresentation
 	 *
 	 * @param   string  $body      The modal body built in the list view pass.
 	 * @param   bool    $enhanced  Whether an enhanced ModalSelect references this list.
+	 * @param   bool    $sitePicker  Whether the protected site route handles its own navigation.
 	 *
 	 * @return  string  The final modal layout.
 	 * @since   6.3.0
 	 */
-	public static function prepare(string $body, bool $enhanced): string
+	public static function prepare(string $body, bool $enhanced, bool $sitePicker = false): string
 	{
 		$parts = [
 			'###JCB_MODAL_OPEN###' => '',
@@ -44,7 +45,9 @@ final class ModalSelectPresentation
 
 		if ($enhanced)
 		{
-			$parts['###JCB_MODAL_OPEN###'] = self::layout('ModalSelectNavigation');
+			$parts['###JCB_MODAL_OPEN###'] = $sitePicker
+				? '<?php $model = $this->getModel(); $modalContext = $model->getModalContext(); $modalNavigation = $model->getModalNavigation(); ?>' . PHP_EOL
+				: self::layout('ModalSelectNavigation');
 			$parts['###JCB_MODAL_TOKEN###'] = ' . $modalTokenQuery';
 			$parts['###JCB_MODAL_INPUTS###'] = PHP_EOL . Indent::_(1) . '<?php foreach ($modalNavigation as $name => $value) : ?>'
 				. PHP_EOL . Indent::_(2) . '<input type="hidden" name="<?php echo htmlspecialchars($name, ENT_QUOTES, \'UTF-8\'); ?>"'

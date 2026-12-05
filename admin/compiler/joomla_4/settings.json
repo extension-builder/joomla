@@ -776,6 +776,90 @@
 					"newName": "edit.php",
 					"type": "edit"
 				},
+				"SITE_MODAL_SELECT_HELPER.php": {
+					"path": "c0mp0n3nt/site/src/Helper",
+					"rename": "new",
+					"newName": "SiteModalSelectHelper.php",
+					"type": "sitemodalselect"
+				},
+				"SITE_MODAL_SELECT_FORM.php": {
+					"path": "c0mp0n3nt/site/src/Helper",
+					"rename": "new",
+					"newName": "ModalSelectForm.php",
+					"type": "sitemodalselect"
+				},
+				"SITE_MODAL_SELECT_CONTROLLER.php": {
+					"path": "c0mp0n3nt/site/src/Helper",
+					"rename": "new",
+					"newName": "SiteModalSelectController.php",
+					"type": "sitemodalselect"
+				},
+				"SITE_MODAL_SELECT_VIEW.php": {
+					"path": "c0mp0n3nt/site/src/Helper",
+					"rename": "new",
+					"newName": "SiteModalSelectView.php",
+					"type": "sitemodalselect"
+				},
+				"SITE_MODAL_SELECT_MODEL.php": {
+					"path": "c0mp0n3nt/site/src/Helper",
+					"rename": "new",
+					"newName": "SiteModalSelectModel.php",
+					"type": "sitemodalselect"
+				},
+				"SITE_MODAL_SELECT_INPUT.php": {
+					"path": "c0mp0n3nt/site/layouts/jcb",
+					"rename": "new",
+					"newName": "modal-select.php",
+					"type": "sitemodalselect"
+				},
+				"site-modal-select.js": {
+					"path": "c0mp0n3nt/media/js/site",
+					"rename": "new",
+					"newName": "site-modal-select.js",
+					"type": "sitemodalselect"
+				},
+				"SITE_MODAL_SELECT_LIST.php": {
+					"path": "c0mp0n3nt/site/tmpl/_modal_select_lists/[[[name]]]",
+					"rename": "new",
+					"newName": "modal.php",
+					"type": "site_modal_select_list"
+				},
+				"default_head.php": {
+					"path": "c0mp0n3nt/site/tmpl/_modal_select_lists/[[[name]]]",
+					"rename": "new",
+					"newName": "default_head.php",
+					"type": "site_modal_select_list"
+				},
+				"SITE_MODAL_SELECT_ROWS.php": {
+					"path": "c0mp0n3nt/site/tmpl/_modal_select_lists/[[[name]]]",
+					"rename": "new",
+					"newName": "default_body.php",
+					"type": "site_modal_select_list"
+				},
+				"SITE_MODAL_SELECT_FOOT.php": {
+					"path": "c0mp0n3nt/site/tmpl/_modal_select_lists/[[[name]]]",
+					"rename": "new",
+					"newName": "default_foot.php",
+					"type": "site_modal_select_list"
+				},
+				"SITE_PICKER_EDIT_TRAIT.php": {
+					"path": "c0mp0n3nt/site/src/Controller",
+					"rename": "new",
+					"newName": "SiteModalEditTrait.php",
+					"type": "site_picker_edit_trait"
+				},
+				"SITE_PICKER_EDIT.php": {
+					"path": "c0mp0n3nt/site/tmpl/[[[name]]]",
+					"rename": "new",
+					"newName": "pickeredit.php",
+					"type": "site_picker_edit"
+				},
+				"SITE_PICKER_RETURN.php": {
+					"path": "c0mp0n3nt/site/tmpl/[[[name]]]",
+					"rename": "new",
+					"newName": "pickerreturn.php",
+					"type": "site_picker_edit"
+				},
 				"SITE_ADMIN_VIEW_MODEL.php": {
 					"path": "c0mp0n3nt/site/src/Model",
 					"rename": "new",

@@ -27,7 +27,7 @@ namespace ###NAMESPACEPREFIX###\Component\###ComponentNamespace###\Administrator
  */
 #[\AllowDynamicProperties]
 class HtmlView extends BaseHtmlView
-{
+{###SITE_MODAL_SELECT_VIEW###
 	/**
 	 * The items from the model
 	 *
@@ -160,11 +160,11 @@ class HtmlView extends BaseHtmlView
 	public function display($tpl = null): void
 	{
 		// Load module values
-		$model = $this->getModel();
+		$model = $this->getModel();###SITE_MODAL_SELECT_COLLECT_OPEN###
 		$this->items = $model->getItems();
 		$this->pagination = $model->getPagination();
 		$this->state = $model->getState();
-		$this->isEmptyState = $model->getIsEmptyState();
+		$this->isEmptyState = $model->getIsEmptyState();###SITE_MODAL_SELECT_COLLECT_CLOSE###
 		$this->styles = $model->getStyles();
 		$this->scripts = $model->getScripts();
 		$this->user ??= $this->getCurrentUser();###ADMIN_DIPLAY_METHOD###
@@ -172,7 +172,7 @@ class HtmlView extends BaseHtmlView
 		// set the return here value
 		$this->return_here = urlencode(base64_encode((string) Joomla___eecc143e_b5cf_4c33_ba4d_97da1df61422___Power::getInstance()));
 		// get the permitted actions the current user can do
-		$this->canDo = Super___7d95ce74_53dc_4672_bd8a_3b71cdacabea___Power::get('###view###');###JVIEWLISTCANDO###
+		$this->canDo = Super___7d95ce74_53dc_4672_bd8a_3b71cdacabea___Power::get('###view###');###JVIEWLISTCANDO######SITE_MODAL_SELECT_VIEW_PREPARE###
 
 		// If we don't have items we load the empty state
 		if (is_array($this->items) && !count((array) $this->items) && $this->isEmptyState)
