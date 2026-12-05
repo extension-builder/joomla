@@ -66,5 +66,10 @@ foreach ($repositories as $key => $paths)
 	$config->set($key, $paths);
 }
 
+if (getenv('JCB_API_ACCESS_RUNTIME') && !Compiler::_('Power.Remote.Get')->reset(['1f28cb53-60d9-4db1-b517-3c7dc6b429ef']))
+{
+	throw new RuntimeException('Could not refresh the installed HTML escaping Power from the pinned catalog.');
+}
+
 // The existing command sets component/target options and runs the real compiler.
 Factory::$application->execute();
