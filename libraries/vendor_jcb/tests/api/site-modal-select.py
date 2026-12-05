@@ -29,6 +29,7 @@ class Page(HTMLParser):
         self.url = response.geturl()
         self.html = response.read().decode("utf-8")
         self.options = {}
+        self.error = []
         self.elements = []
         self.stack = []
         self.groups = []
@@ -39,6 +40,8 @@ class Page(HTMLParser):
         attrs = dict(attrs)
         self.elements.append((tag, attrs))
         inherited = self.stack[-1][1].copy() if self.stack else {}
+        if tag == "blockquote" and self.status >= 400:
+            inherited["error"] = True
         classes = attrs.get("class", "").split()
         if tag == "form":
             form = (urljoin(self.url, attrs.get("action", "")), {})
@@ -91,6 +94,8 @@ class Page(HTMLParser):
     def handle_data(self, data):
         if self.stack:
             node = self.stack[-1][1]
+            if node.get("error") and data.strip():
+                self.error.append(data.strip())
             if node.get("options"):
                 self.options.update(json.loads(data))
             elif "textarea" in node:
@@ -141,7 +146,7 @@ class Site:
 
 
 def rows(page):
-    assert page.status == 200, f"Picker returned HTTP {page.status} at {page.url}"
+    assert page.status == 200, f"Picker returned HTTP {page.status}: {' '.join(page.error) or urlsplit(page.url).path}"
     result = page.options.get("com_demo.modalSelectRows")
     assert isinstance(result, dict), f"Picker row data missing at {page.url}"
     assert {attrs.get("data-id") for _, attrs in page.elements if "data-content-select" in attrs} == set(result)
