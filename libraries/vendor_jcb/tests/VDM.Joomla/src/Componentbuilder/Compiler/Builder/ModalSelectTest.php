@@ -42,7 +42,7 @@ final class ModalSelectTest extends TestCase
 		<field name="campus" type="text" />
 		<field name="enrolments" type="subform" multiple="true"><form>
 			<field name="campus" type="text" />
-			<field name="student" type="ModalSelect" data-jcb-field="student" data-jcb-key="guid"
+			<field name="student" type="ModalSelect" data-jcb-field="student" data-jcb-key="guid" data-jcb-source-levels="slot-3"
 				urlSelect="index.php?option=com_###component###&amp;view=students&amp;titleKey=guid"
 				data-jcb-modal-filters="tags=form.tag,main_campus=parent.campus"
 				data-jcb-cascade-filters="campus=row.campus" />
@@ -50,7 +50,8 @@ final class ModalSelectTest extends TestCase
 	</form></field>
 </fieldset>
 XML;
-		$registry->validateForm('course', $form, 'school');
+		$compiled = $registry->validateForm('course', $form, 'school');
+		$this->assertSame(str_replace(' data-jcb-source-levels="slot-3"', '', $form), $compiled);
 		$this->assertTrue($registry->get('forms.course'));
 		$this->assertSame(['guid' => 'guid'], $registry->get('targets.students.keys'));
 		$this->assertSame(['tags' => 'tags', 'main_campus' => 'main_campus', 'campus' => 'campus'], $registry->get('targets.students.filters'));
@@ -85,10 +86,10 @@ XML;
 		<field name="other" type="text"/>
 		<field name="details" type="subform"><form>
 			<field name="campus" type="text"/>
-			<field name="state" type="ModalSelect" data-jcb-field="state" data-jcb-key="id"
+			<field name="state" type="ModalSelect" data-jcb-field="state" data-jcb-key="id" data-jcb-source-levels="slot-1"
 				urlSelect="index.php?option=com_school&amp;view=states" data-jcb-modal-filters="campus=row.campus,other=row.other"/>
 			<field name="children" type="subform" multiple="true"><form>
-				<field name="city" type="ModalSelect" data-jcb-field="city" data-jcb-key="id"
+				<field name="city" type="ModalSelect" data-jcb-field="city" data-jcb-key="id" data-jcb-source-levels="slot-2"
 					urlSelect="index.php?option=com_school&amp;view=cities" data-jcb-cascade-filters="campus=parent.campus,root=form.campus,other=parent.other"/>
 			</form></field>
 		</form></field>
@@ -96,7 +97,14 @@ XML;
 </fieldset>
 XML;
 		$registry = new ModalSelect();
-		$registry->validateForm('enrolment', $form, 'school');
+		$xml = $registry->validateForm('enrolment', $form, 'school');
+		$this->assertSame(2, substr_count($xml, 'data-jcb-source-levels="other:1"'));
+		$this->assertStringNotContainsString('slot-', $xml);
+		$this->assertSame($form, str_replace(
+			['data-jcb-field="state" data-jcb-key="id" data-jcb-source-levels="other:1"', 'data-jcb-field="city" data-jcb-key="id" data-jcb-source-levels="other:1"'],
+			['data-jcb-field="state" data-jcb-key="id" data-jcb-source-levels="slot-1"', 'data-jcb-field="city" data-jcb-key="id" data-jcb-source-levels="slot-2"'],
+			$xml
+		));
 		$this->assertSame(['campus' => 'campus', 'other' => 'other'], $registry->get('targets.states.filters'));
 		$this->assertSame(['campus' => 'campus', 'root' => 'root', 'other' => 'other'], $registry->get('targets.cities.filters'));
 		$this->assertFalse($registry->exists('targets.states.multiple'));

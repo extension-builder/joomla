@@ -33,15 +33,15 @@ final class ModalSelect extends Registry implements Registryinterface
 	 * @param   string  $fieldset   Generated fieldsets, including nested subform definitions.
 	 * @param   string  $component  Component code name without the com_ prefix.
 	 *
-	 * @return  void
+	 * @return  string  The fieldsets with exact source locations for nested pickers.
 	 * @throws  InvalidArgumentException  When the form or a mapped dependency is invalid.
 	 * @since   6.3.0
 	 */
-	public function validateForm(string $owner, string $fieldset, string $component): void
+	public function validateForm(string $owner, string $fieldset, string $component): string
 	{
 		if (!str_contains($fieldset, 'data-jcb-field='))
 		{
-			return;
+			return $fieldset;
 		}
 
 		$document = new DOMDocument();
@@ -66,9 +66,11 @@ final class ModalSelect extends Registry implements Registryinterface
 
 		$dependencies = [];
 		$targets = [];
+		$sourceLevels = [];
 		foreach ($pickers as [$picker, $scopes])
 		{
 			$target = $this->localTarget($picker, $component);
+			$slot = $picker->getAttribute('data-jcb-source-levels');
 			if ($target !== null)
 			{
 				$key = $picker->getAttribute('data-jcb-key');
@@ -88,11 +90,15 @@ final class ModalSelect extends Registry implements Registryinterface
 					[$filter, $source] = explode('=', $binding, 2);
 					[$scope, $name] = explode('.', $source, 2);
 					$matches = [];
-					foreach ($scopes[$scope] as $context)
+					foreach ($scopes[$scope] as $level => $context)
 					{
 						if (isset($fields[$context][$name]))
 						{
 							$matches = $fields[$context][$name];
+							if ($slot !== '' && $level > 0)
+							{
+								$sourceLevels[$slot][] = "{$filter}:{$level}";
+							}
 							break;
 						}
 					}
@@ -138,6 +144,15 @@ final class ModalSelect extends Registry implements Registryinterface
 				$this->set($path, $this->get($path, []) + $values);
 			}
 		}
+
+		// Only touch the reserved slots. Preserve both emitters' original formatting and escaping.
+		return preg_replace_callback('/(\s+)data-jcb-source-levels="(slot-[0-9]+)"/',
+			static function (array $match) use ($sourceLevels): string
+			{
+				return isset($sourceLevels[$match[2]])
+					? $match[1] . 'data-jcb-source-levels="' . implode(',', $sourceLevels[$match[2]]) . '"'
+					: '';
+			}, $fieldset);
 	}
 
 	/**

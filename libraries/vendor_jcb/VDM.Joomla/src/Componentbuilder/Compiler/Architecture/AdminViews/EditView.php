@@ -537,10 +537,14 @@ final class EditView
 			$phpDocument = $this->dispenser->get(
 				'php_document', $nameSingleCode, PHP_EOL, null, true, false
 			);
+			$fieldset = (string) $this->contentmulti->get($nameSingleCode . '|FIELDSETS');
+			$pickerSetup = $this->modalassets->forForm($nameSingleCode, $fieldset, $resolvedFieldset);
+			if ($resolvedFieldset !== $fieldset)
+			{
+				$this->contentmulti->set($nameSingleCode . '|FIELDSETS', $resolvedFieldset);
+			}
 			$this->contentmulti->set($nameSingleCode . '|DOCUMENT_CUSTOM_PHP',
-				str_replace('$document->', '$this->getDocument()->', (string) $phpDocument)
-				. $this->modalassets->forForm($nameSingleCode,
-					(string) $this->contentmulti->get($nameSingleCode . '|FIELDSETS'))
+				str_replace('$document->', '$this->getDocument()->', (string) $phpDocument) . $pickerSetup
 			);
 			// LINKEDVIEWTABLESCRIPTS <<<DYNAMIC>>>
 			$this->contentmulti->set($nameSingleCode . '|LINKEDVIEWTABLESCRIPTS', '');

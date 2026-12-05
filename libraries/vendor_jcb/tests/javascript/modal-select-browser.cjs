@@ -211,7 +211,13 @@ test('row and parent bindings traverse single-valued groups without crossing int
 			'name="entry[groups][groups0][geography][campus]"')
 		.replace('<tbody class="rows"><tr class="group" data-base-name="addresses" data-group="addresses0"><td>',
 			'<tbody class="rows"><tr class="group" data-base-name="addresses" data-group="addresses0"><td>'
-			+ '<input name="entry[groups][groups0][geography][addresses][addresses0][details][country]" value="local">');
+			+ '<input name="entry[groups][groups0][geography][addresses][addresses0][details][country]" value="local">')
+		.replace('</body>', `<script>
+			for (const field of document.querySelectorAll('[data-slot="state"]')) {
+				const inner = field.querySelector('.js-input-value').name.includes('[groups0]');
+				field.dataset.jcbSourceLevels = inner ? 'country_id:0,campus_id:0' : 'country_id:1,campus_id:1';
+			}
+		</script></body>`);
 	const { page, errors } = await fixture(markup);
 	try {
 		const local = context(await open(page, 'saved', 'state'));
@@ -220,6 +226,12 @@ test('row and parent bindings traverse single-valued groups without crossing int
 		const inherited = context(await open(page, 'other', 'state'));
 		assert.deepEqual(inherited.cascade, { country_id: '1', campus_id: 'Campus 1' });
 		await finish(page);
+		// If access removes the nearer source, its same-named row-level input
+		// must not silently broaden the filter.
+		await page.locator('input[name$="[details][country]"]').evaluate(el => el.remove());
+		await slot(page, 'saved', 'state').getByRole('button').click();
+		assert.equal(await page.locator('joomla-dialog').count(), 0);
+		assert.match(await slot(page, 'saved', 'state').locator('[aria-live]').innerText(), /row\.country/);
 		// City is at row level and must not inherit the nested details.state.
 		assert.equal(await slot(page, 'saved', 'city').getByRole('button').isDisabled(), true);
 		assert.deepEqual(errors, []);

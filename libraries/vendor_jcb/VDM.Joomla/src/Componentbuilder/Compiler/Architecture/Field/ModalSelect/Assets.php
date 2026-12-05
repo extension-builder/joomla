@@ -142,20 +142,22 @@ class Assets
 	 * Register the compiled form graph and emit its edit view's document setup.
 	 *
 	 * @param   string  $owner     The edit view name.
-	 * @param   string  $fieldset  The complete generated form fieldsets.
+	 * @param   string       $fieldset         The complete generated form fieldsets.
+	 * @param   string|null  $resolvedFieldset  The fieldsets with resolved source paths.
 	 *
 	 * @return  string
 	 * @since   6.3.0
 	 */
-	public function forForm(string $owner, string $fieldset): string
+	public function forForm(string $owner, string $fieldset, ?string &$resolvedFieldset = null): string
 	{
+		$resolvedFieldset = $fieldset;
 		if ((int) $this->config->joomla_version < 5)
 		{
 			return '';
 		}
 
 		$component = $this->config->component_code_name;
-		$this->fields->validateForm($owner, $fieldset, $component);
+		$resolvedFieldset = $this->fields->validateForm($owner, $fieldset, $component);
 
 		if (!$this->fields->exists('forms.' . $owner))
 		{

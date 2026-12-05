@@ -32,6 +32,14 @@ final class ModalSelect
 	public const OPTIONS = ['unique_in_subform', 'modal_filters', 'cascade_filters', 'modal_filter_visibility'];
 
 	/**
+	 * Unique attribute slots in this build, resolved after all sibling fields are known.
+	 *
+	 * @var    int
+	 * @since  6.3.0
+	 */
+	private int $bindingSlot = 0;
+
+	/**
 	 * The Structure Class.
 	 *
 	 * @var   Structure
@@ -157,6 +165,10 @@ final class ModalSelect
 			$attributes += $browser;
 			$attributes['data-jcb-field'] = $field;
 			$attributes['data-jcb-key'] = $key;
+			if (preg_match('/=(row|parent)\./', ($browser['data-jcb-modal-filters'] ?? '') . ($browser['data-jcb-cascade-filters'] ?? '')))
+			{
+				$attributes['data-jcb-source-levels'] = 'slot-' . ++$this->bindingSlot;
+			}
 		}
 
 		return $this->extract($attributes);

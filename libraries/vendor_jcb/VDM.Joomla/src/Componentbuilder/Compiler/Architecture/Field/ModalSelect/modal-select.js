@@ -67,6 +67,12 @@
 	function mappings(field) {
 		const result = [];
 		const targets = new Set();
+		const levels = new Map();
+		for (const entry of (field.dataset.jcbSourceLevels || '').split(',').filter(Boolean)) {
+			const match = /^([A-Za-z_][\w-]*):(\d+)$/.exec(entry.trim());
+			if (!match) throw new PickerError(unavailable(entry));
+			levels.set(match[1], Number(match[2]));
+		}
 		for (const [property, required] of [['jcbModalFilters', false], ['jcbCascadeFilters', true]]) {
 			const text = field.dataset[property]?.trim();
 			if (!text) continue;
@@ -74,7 +80,7 @@
 				const match = /^\s*([a-zA-Z_][\w-]*)\s*=\s*(row|parent|form)\.([a-zA-Z_][\w-]*)\s*$/.exec(entry);
 				if (!match || targets.has(match[1])) throw new PickerError(unavailable(entry.trim()));
 				targets.add(match[1]);
-				result.push({ target: match[1], scope: match[2], name: match[3], required });
+				result.push({ target: match[1], scope: match[2], name: match[3], required, level: levels.get(match[1]) || 0 });
 			}
 		}
 		return result;
@@ -96,32 +102,31 @@
 			prefix = sourceName.replace(/\[\]$/, '').replace(/\[[^\]]+\]$/, '');
 			if (prefix !== boundary && !prefix.startsWith(boundary + '[')) return [];
 		}
+		// The compiler resolves the lexical source definition. Ascend exactly its
+		// number of static groups; a missing restricted source cannot fall back
+		// to a different person's same-named field in an enclosing group.
+		for (let level = 0; level < binding.level; level++) {
+			if (prefix === boundary) return [];
+			const parent = prefix.replace(/\[[^\]]+\]$/, '');
+			if (parent === prefix) return [];
+			prefix = parent;
+		}
 		// form.elements also contains controls associated through HTML's form attribute.
 		// namedItem returns either one control or a RadioNodeList of same-name controls.
 		const named = key => {
 			const match = state.form.elements.namedItem(key);
 			return match instanceof Element ? [match] : Array.from(match || []);
 		};
-		// Look up direct siblings first, then ascend single-valued field groups
-		// as far as this repeating row. Never descend into a cousin group.
-		while (true) {
-			const name = prefix ? prefix + '[' + binding.name + ']' : binding.name;
-			const escaped = CSS.escape(name);
-			const candidates = owner ? container.querySelectorAll('[name="' + escaped + '"],[name="' + escaped + '[]"]')
-				: [...named(name), ...named(name + '[]')];
-			const elements = Array.from(candidates)
-				.filter(el => el.form === state.form && el.closest('joomla-field-subform') === owner
-					&& (el.name === name || el.name === name + '[]')
-					&& el.matches('input,textarea,select') && !el.matches('.js-input-title'));
-			if (elements.length) {
-				if (elements.length === 1 || elements.every(el => el.type === 'radio') || elements.every(el => el.type === 'checkbox')) return elements;
-				return [];
-			}
-			if (prefix === boundary) return [];
-			const parent = prefix.replace(/\[[^\]]+\]$/, '');
-			if (parent === prefix) return [];
-			prefix = parent;
-		}
+		const name = prefix ? prefix + '[' + binding.name + ']' : binding.name;
+		const escaped = CSS.escape(name);
+		const candidates = owner ? container.querySelectorAll('[name="' + escaped + '"],[name="' + escaped + '[]"]')
+			: [...named(name), ...named(name + '[]')];
+		const elements = Array.from(candidates)
+			.filter(el => el.form === state.form && el.closest('joomla-field-subform') === owner
+				&& (el.name === name || el.name === name + '[]')
+				&& el.matches('input,textarea,select') && !el.matches('.js-input-title'));
+		if (elements.length === 1 || elements.every(el => el.type === 'radio') || elements.every(el => el.type === 'checkbox')) return elements;
+		return [];
 	}
 
 	function read(elements) {
