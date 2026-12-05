@@ -110,12 +110,29 @@ try
 	$update->execute();
 
 	// Exercise a native modal in each repeated address row, including the blank row template.
-	$db->query("UPDATE `{$prefix}componentbuilder_field` SET xml = REPLACE(xml,
-		'1c8bc5a9-06ab-429f-99d7-0b48e6b2b118', '8d1b9d7e-77c1-43d9-bc97-0dd021bfe779')
+	$db->query("UPDATE `{$prefix}componentbuilder_field` SET xml = REPLACE(REPLACE(xml,
+		'1c8bc5a9-06ab-429f-99d7-0b48e6b2b118', '8d1b9d7e-77c1-43d9-bc97-0dd021bfe779'),
+		'e80df9fc-5f50-468d-888c-e19cd96c3db1', '1e666136-800a-486d-a8e8-13a054b7acde')
 		WHERE guid = '71e5f1b0-7c81-4fbb-8a05-e3949212f2ed'");
 	if ($db->affected_rows !== 1)
 	{
 		throw new RuntimeException('Demo Addresses is missing its Country field.');
+	}
+	$fields = $db->query("SELECT guid, xml FROM `{$prefix}componentbuilder_field`
+		WHERE guid IN ('8d1b9d7e-77c1-43d9-bc97-0dd021bfe779', '1e666136-800a-486d-a8e8-13a054b7acde') FOR UPDATE");
+	$update = $db->prepare("UPDATE `{$prefix}componentbuilder_field` SET xml = ? WHERE guid = ?");
+	foreach ($fields as $field)
+	{
+		$xml = simplexml_load_string(json_decode($field['xml'], true, 512, JSON_THROW_ON_ERROR));
+		$xml['unique_in_subform'] = 'true';
+		if ($field['guid'] === '1e666136-800a-486d-a8e8-13a054b7acde')
+		{
+			$xml['cascade_filters'] = 'country=row.country';
+			$xml['modal_filter_visibility'] = 'hide_preset';
+		}
+		$json = json_encode(dom_import_simplexml($xml)->ownerDocument->saveXML(dom_import_simplexml($xml)), JSON_THROW_ON_ERROR);
+		$update->bind_param('ss', $json, $field['guid']);
+		$update->execute();
 	}
 	$db->commit();
 }

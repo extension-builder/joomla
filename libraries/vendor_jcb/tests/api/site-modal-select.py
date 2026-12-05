@@ -148,7 +148,7 @@ def rows(page):
     return result
 
 
-def run(base, admin, denied, password):
+def run(base, admin, reader, denied, password):
     if os.getenv("JCB_DISPOSABLE_TEST") != "1" or not re.fullmatch(r"http://127\.0\.0\.1:\d+", base):
         raise ValueError("Modal tests require the disposable loopback site")
     site = Site(base)
@@ -175,9 +175,22 @@ def run(base, admin, denied, password):
     city = site.get("/index.php?option=com_demo&task=city.add")
     state_actions = city.actions("state")
     assert set(state_actions) == {"select", "create", "edit"}, state_actions
-    states = rows(site.get(query(state_actions["select"], **{token: 1})))
+    state_list = site.get(query(state_actions["select"], **{token: 1}))
+    states = rows(state_list)
     state_guid = next(guid for guid, row in states.items() if row["title"] == "Khomas")
     assert states[state_guid]["canEdit"] == "1"
+
+    filter_field = next(group for group in state_list.groups if group["name"] == "filter[country]")
+    assert set(filter_field["actions"]) == {"select"}
+    filter_list = site.get(query(filter_field["actions"]["select"], **{token: 1}))
+    assert country_guid in rows(filter_list)
+    action, filters = state_list.form("adminForm")
+    filters["list[limit]"] = "5"
+    first = site.post(action, filters)
+    first_rows = rows(first)
+    next_url = next(attrs["href"] for tag, attrs in first.elements if tag == "a" and attrs.get("rel") == "next")
+    second_rows = rows(site.get(urljoin(first.url, next_url)))
+    assert len(first_rows) == 5 and second_rows and not first_rows.keys() & second_rows.keys()
     verify_dialog(site, city, state_guid, country_guid)
 
     look = site.get("/index.php?option=com_demo&task=look.add")
@@ -188,6 +201,14 @@ def run(base, admin, denied, password):
         assert set(group["actions"]) == {"select"}
         nested = site.get(query(group["actions"]["select"], **{token: 1}))
         assert country_guid in rows(nested)
+
+    selector = Site(base)
+    selector.login(reader, password)
+    reader_state = selector.get("/index.php?option=com_demo&task=state.add")
+    reader_actions = reader_state.actions("country")
+    assert set(reader_actions) == {"select"}
+    visible = selector.get(query(reader_actions["select"], **{reader_state.options["csrf.token"]: 1}))
+    assert set(rows(visible)) == {country_guid}, "Only the Country in a visible access level may be selected"
 
     restricted = Site(base)
     restricted.login(denied, password)

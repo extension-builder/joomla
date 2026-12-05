@@ -344,17 +344,18 @@ final class FieldXML implements Fieldtypeinterface
 	 * @param   string      $nameSingleCode
 	 * @param   string      $nameListCode
 	 * @param   array       $placeholders
+	 * @param   bool        $parentRepeatable  Whether an outer subform owns a repeating row.
 	 *
 	 * @return  \stdClass
 	 * @since   5.1.1
 	 */
 	private function buildSpecialField(array &$fieldAttributes, string $name, array &$subform, string $typeName,
 		string $langView, string $nameSingleCode, string $nameListCode,
-		array $placeholders): \stdClass
+		array $placeholders, bool $parentRepeatable = false): \stdClass
 	{
 		if ($typeName === 'subform')
 		{
-			return $this->buildSubformField($fieldAttributes, $name, $subform, $typeName, $langView, $nameSingleCode, $nameListCode, $placeholders);
+			return $this->buildSubformField($fieldAttributes, $name, $subform, $typeName, $langView, $nameSingleCode, $nameListCode, $placeholders, $parentRepeatable);
 		}
 
 		if ($typeName === 'repeatable') // Just for Joomla 3 (will be removed when we drop support for J3, if we remember to look here :)
@@ -452,14 +453,18 @@ final class FieldXML implements Fieldtypeinterface
 	 * @param   string      $nameSingleCode
 	 * @param   string      $nameListCode
 	 * @param   array       $placeholders
+	 * @param   bool        $parentRepeatable  Whether an outer subform owns a repeating row.
 	 *
 	 * @return  \stdClass
 	 * @since   5.1.1
 	 */
 	private function buildSubformField(array &$fieldAttributes, string $name, array &$subform, string $typeName,
 		string $langView, string $nameSingleCode, string $nameListCode,
-		array $placeholders): \stdClass
+		array $placeholders, bool $parentRepeatable): \stdClass
 	{
+		$inRepeatableRow = $parentRepeatable
+			|| in_array((string) ($fieldAttributes['multiple'] ?? ''), ['true', '1', 'multiple'], true);
+
 		$field = new \stdClass();
 		$field->fieldXML = new \SimpleXMLElement('<field/>');
 		$field->comment = Line::_(__LINE__, __CLASS__) . ' ' . ucfirst($name)
@@ -529,7 +534,7 @@ final class FieldXML implements Fieldtypeinterface
 
 			if ($r_typeName === 'ModalSelect')
 			{
-				$r_fieldValues['custom'] = $this->modalselect->extract($r_fieldValues);
+				$r_fieldValues['custom'] = $this->modalselect->prepare($r_fieldValues, $inRepeatableRow);
 			}
 
 			$subform[$r_name] = [
@@ -557,7 +562,7 @@ final class FieldXML implements Fieldtypeinterface
 					$this->xml->append($form, $this->getSubformField(
 						'special', $r_fieldValues, $r_name, $subform[$r_name]['fields'], $r_typeName,
 						$langView, $nameSingleCode, $nameListCode,
-						$placeholders, $r_optionArray
+						$placeholders, $r_optionArray, null, $inRepeatableRow
 					));
 				}
 			}
@@ -622,13 +627,14 @@ final class FieldXML implements Fieldtypeinterface
 	 * @param   array       $placeholders     The place holder and replace values
 	 * @param   array|null  $optionArray      The option bucket array used to set the field options if needed.
 	 * @param   array|null  $custom           Used when field is from config
+	 * @param   bool        $parentRepeatable  Whether an outer subform owns a repeating row.
 	 *
 	 * @return  \stdClass   The field in xml object
 	 * @since   5.1.1
 	 */
 	private function getSubformField(string $setType, array &$fieldAttributes, string $name, array &$subform,
 		string $typeName, string $langView, string $nameSingleCode, string $nameListCode,
-		array $placeholders, ?array &$optionArray, ?array $custom = null): \stdClass
+		array $placeholders, ?array &$optionArray, ?array $custom = null, bool $parentRepeatable = false): \stdClass
 	{
 		$this->counter->field++;
 
@@ -646,7 +652,7 @@ final class FieldXML implements Fieldtypeinterface
 
 			case 'special':
 				return $this->buildSpecialField($fieldAttributes, $name, $subform, $typeName, $langView,
-					$nameSingleCode, $nameListCode, $placeholders);
+					$nameSingleCode, $nameListCode, $placeholders, $parentRepeatable);
 
 			case 'custom':
 				return $this->buildCustomField($fieldAttributes, $name, $typeName, $langView,
@@ -1089,4 +1095,3 @@ final class FieldXML implements Fieldtypeinterface
 		return $linker;
 	}
 }
-

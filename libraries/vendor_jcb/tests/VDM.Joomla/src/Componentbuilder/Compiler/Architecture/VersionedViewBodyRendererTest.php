@@ -15,6 +15,7 @@ namespace VDM\Joomla\Tests\Componentbuilder\Compiler\Architecture;
 use PHPUnit\Framework\Attributes\CoversNamespace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
+use VDM\Joomla\Componentbuilder\Compiler\Architecture\AdminViews\ModalSelectPresentation;
 use VDM\Joomla\Componentbuilder\Compiler\Builder\AdminFilterType;
 use VDM\Joomla\Componentbuilder\Compiler\Interfaces\EventInterface;
 use VDM\Joomla\Componentbuilder\Compiler\Templatelayout\Data as TemplatelayoutData;
@@ -215,6 +216,30 @@ final class VersionedViewBodyRendererTest extends ArchitectureTestCase
 	}
 
 	/**
+	 * A target declared by a later form can be enhanced without replaying extension events.
+	 *
+	 * @return  void
+	 * @since   6.3.0
+	 */
+	public function testModalTargetsAreResolvedAfterAllFieldsHaveBeenBuilt(): void
+	{
+		$type = new AdminFilterType();
+		$type->set('articles', 2);
+		$subject = $this->viewBody('JoomlaSix', $type);
+		$template = $subject->getModalTemplate('article', 'articles');
+		$ordinary = $subject->getModal('article', 'articles');
+
+		$this->assertSame($ordinary, ModalSelectPresentation::prepare($template, false));
+		$this->assertStringNotContainsString('###JCB_MODAL_', $ordinary);
+		$this->assertStringNotContainsString('getModalNavigation', $ordinary);
+		$enhanced = ModalSelectPresentation::prepare($template, true);
+		$this->assertStringNotContainsString('###JCB_MODAL_', $enhanced);
+		$this->assertStringContainsString('getModalNavigation()', $enhanced);
+		$this->assertStringContainsString('joomla.searchtools.default.list', $enhanced);
+		$this->assertLessThan(strpos($enhanced, 'if (empty($this->items))'), strpos($enhanced, 'foreach ($modalNavigation'));
+	}
+
+	/**
 	 * The default body triggers its four extension events in source order.
 	 *
 	 * @return  void
@@ -257,6 +282,27 @@ final class VersionedViewBodyRendererTest extends ArchitectureTestCase
 			'jcb_ce_onSetModalViewsFormBottom', 'jcb_ce_onSetDefaultViewsBodyBottom',
 		], $seen);
 		$this->assertStringContainsString('view=countries&layout=modal', $subject->getModal('country', 'countries'));
+	}
+
+	/**
+	 * Enhanced site lists use scoped navigation and preserve the parent's search visibility.
+	 *
+	 * @return  void
+	 * @since   6.3.0
+	 */
+	public function testEnhancedSiteModalRetainsScopedNavigationAndFilterPresentation(): void
+	{
+		$filters = new AdminFilterType();
+		$filters->set('countries', 2);
+		$subject = $this->viewBody('JoomlaSix', $filters);
+		$site = $subject->getModal('country', 'countries', true, true);
+		$this->assertStringContainsString('$this->siteModalUrl()', $site);
+		$this->assertStringContainsString('name="task" value="display.jcbModalSelect"', $site);
+		$this->assertStringContainsString('$model->getModalNavigation()', $site);
+		$this->assertStringContainsString('$model->getModalHiddenFilters()', $site);
+		$this->assertStringNotContainsString('setAdditionalUrlParam(', $site);
+		$this->assertStringNotContainsString('###JCB_MODAL_', $site);
+		$this->assertStringNotContainsString('getModalNavigation', $subject->getModal('country', 'countries', true));
 	}
 
 	/**

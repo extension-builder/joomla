@@ -241,6 +241,40 @@ final class SiteModalEditTemplatesTest extends TestCase
 	}
 
 	/**
+	 * Native Save and Cancel preserve an ordinary editor or a second picker on the same record.
+	 *
+	 * @param   int  $folder  Compiler template folder key.
+	 * @return  void
+	 * @since   6.3.0
+	 */
+	#[DataProvider('folders')]
+	public function testSubmitPreservesAnotherOpenEdit(int $folder): void
+	{
+		$this->boot($folder);
+		$request = ['picker' => 'shipment.country', 'pickerParent' => 7, 'guid' => 'NA-guid'];
+		$this->request('GET', $request);
+		$this->controller->jcbModalEdit();
+		$first = $this->ticket();
+		$this->request('GET', $request);
+		$this->controller->jcbModalEdit();
+		$second = $this->ticket();
+
+		$this->request('POST', [], ['pickerDialog' => $first]);
+		$this->controller->jcbModalSubmit();
+		$this->assertContains(13, $this->held);
+		$this->request('POST', [], ['pickerDialog' => $second, 'pickerCancel' => 1]);
+		$this->controller->jcbModalSubmit();
+		$this->assertNotContains(13, $this->held);
+
+		$this->held = [13];
+		$this->request('GET', $request);
+		$this->controller->jcbModalEdit();
+		$this->request('POST', [], ['pickerDialog' => $this->ticket(), 'pickerCancel' => 1]);
+		$this->controller->jcbModalSubmit();
+		$this->assertContains(13, $this->held);
+	}
+
+	/**
 	 * A fast dismissal prevents the corresponding open request from acquiring a checkout.
 	 *
 	 * @param   int  $folder  Compiler template folder key.
@@ -302,7 +336,7 @@ final class SiteModalEditTemplatesTest extends TestCase
 		}
 		$this->controller = $controller = $this->getMockBuilder($name)
 			->disableOriginalConstructor()
-			->onlyMethods(['getView', 'setRedirect', 'checkToken', 'checkEditId', 'releaseEditId', 'getModel', 'allowAdd', 'add', 'edit', 'save', 'cancel'])
+			->onlyMethods(['getView', 'setRedirect', 'checkToken', 'checkEditId', 'holdEditId', 'releaseEditId', 'getModel', 'allowAdd', 'add', 'edit', 'save', 'cancel'])
 			->getMock();
 
 		$app = $this->createStub(CMSApplication::class);
@@ -331,6 +365,10 @@ final class SiteModalEditTemplatesTest extends TestCase
 
 		$controller->expects($this->atLeastOnce())->method('checkToken')->willReturnCallback(fn () => $this->token);
 		$controller->method('checkEditId')->willReturnCallback(fn ($context, $id) => in_array($id, $this->held, true));
+		$controller->method('holdEditId')->willReturnCallback(function ($context, $id)
+		{
+			$this->held[] = $id;
+		});
 		$controller->method('releaseEditId')->willReturnCallback(function ($context, $id)
 		{
 			$this->held = array_values(array_diff($this->held, [$id]));
@@ -393,6 +431,7 @@ final class SiteModalEditTemplatesTest extends TestCase
 			}
 		};
 		$checkout->method('getTable')->willReturn($table);
+		$checkout->method('checkout')->willReturnCallback(fn ($id) => $id === 13);
 		$checkout->method('checkin')->willReturnCallback(function ($id)
 		{
 			$this->checkins[] = $id;
@@ -414,6 +453,10 @@ final class SiteModalEditTemplatesTest extends TestCase
 				{
 					$this->session['com_demo.edit.country.data'] = ['name' => 'invalid'];
 					return false;
+				}
+				if ($method === 'save' || $method === 'cancel')
+				{
+					$this->held = array_values(array_diff($this->held, [$input->getInt('id')]));
 				}
 				if ($method === 'save')
 				{

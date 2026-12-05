@@ -166,6 +166,13 @@ trait SiteModalEditTrait
 					}
 				}
 
+				// Native Save and Cancel check in the row and release its shared Joomla edit ID.
+				if (isset($dialog['result']) && !$dialog['new'] && $this->pickerCheckoutIsShared($ticket, $dialog)
+					&& $this->getModel()->checkout($dialog['id']))
+				{
+					$this->holdEditId($this->option . '.edit.' . $this->context, $dialog['id']);
+				}
+
 				$dialog['data'] = isset($dialog['result']) ? null : $this->app->getUserState($context);
 				$this->writePickerDialog($ticket, $dialog);
 			}
@@ -208,18 +215,9 @@ trait SiteModalEditTrait
 		}
 
 		$this->writePickerDialog($ticket, null);
-		if (empty($dialog['releaseOnDismiss']))
+		if ($dialog['new'] || $this->pickerCheckoutIsShared($ticket, $dialog))
 		{
 			return;
-		}
-
-		unset($dialogs[$ticket]);
-		foreach ($dialogs as $other)
-		{
-			if ($other['id'] === $dialog['id'] && !isset($other['result']))
-			{
-				return;
-			}
 		}
 
 		$context = $this->option . '.edit.' . $this->context;
@@ -236,6 +234,32 @@ trait SiteModalEditTrait
 			$model->checkin($dialog['id']);
 		}
 		$this->releaseEditId($context, $dialog['id']);
+	}
+
+	/**
+	 * Check whether another picker or a pre-existing ordinary edit still needs this row.
+	 *
+	 * @param   string  $ticket  The dialog closing its edit.
+	 * @param   array   $dialog  Its server-bound edit state.
+	 * @return  bool
+	 * @since   6.3.0
+	 */
+	private function pickerCheckoutIsShared(string $ticket, array $dialog): bool
+	{
+		if (empty($dialog['releaseOnDismiss']))
+		{
+			return true;
+		}
+
+		$dialogs = $this->app->getUserState($this->option . '.picker.' . $this->view_item, []);
+		foreach ($dialogs as $otherTicket => $other)
+		{
+			if ($otherTicket !== $ticket && $other['id'] === $dialog['id'] && !isset($other['result']))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

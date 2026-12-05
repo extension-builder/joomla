@@ -66,8 +66,9 @@ final class SiteModalSelectTest extends ArchitectureTestCase
 				return true;
 			}
 		);
+		$multi->set('countries|MODAL_PICKER_MEMBERS', 'enhanced members');
 		$body = $this->createMock(ViewBodyInterface::class);
-		$body->expects($this->once())->method('getModal')->with('country', 'countries', true)->willReturn('custom picker body');
+		$body->expects($this->once())->method('getModal')->with('country', 'countries', true, true)->willReturn('custom picker body');
 		$links = $this->createStub(ListLinkInterface::class);
 		$links->method('getButtons')->willReturn('<a class="admin-task"></a>');
 		$multi->set('countries|LISTBODY', '<a class="admin-task"></a><span>Authored title</span>');

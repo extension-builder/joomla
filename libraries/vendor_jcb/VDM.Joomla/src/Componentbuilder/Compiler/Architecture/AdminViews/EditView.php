@@ -25,6 +25,7 @@ use VDM\Joomla\Componentbuilder\Compiler\Architecture\AdminView\FadeInEffect;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\AdminView\TabLayoutFields;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\AdminView\ViewScript;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\Component\LicenseLock;
+use VDM\Joomla\Componentbuilder\Compiler\Architecture\Field\ModalSelect\Assets as ModalSelectAssets;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\Field\SetAccessControl;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\Menu\AdminView as MenuAdminView;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\Model\CheckboxSave;
@@ -117,6 +118,14 @@ final class EditView
 	 * @since 6.1.7
 	 */
 	protected Fieldsetinterface $fieldset;
+
+	/**
+	 * Runtime publisher for enhanced native modal fields.
+	 *
+	 * @var    ModalSelectAssets
+	 * @since  6.3.0
+	 */
+	protected ModalSelectAssets $modalassets;
 
 	/**
 	 * The AdminView AddToolBar Class.
@@ -328,6 +337,7 @@ final class EditView
 	 * @param ContentOne                        $contentone                            The Content One Builder Class.
 	 * @param ContentMulti                      $contentmulti                          The Content Multi Builder Class.
 	 * @param Fieldsetinterface                          $fieldset                              The Fieldset Creator Class.
+	 * @param ModalSelectAssets                 $modalassets                           The modal field runtime publisher.
 	 * @param AdminViewAddToolBarInterface      $addtoolbar                            The AdminView AddToolBar Class.
 	 * @param AdminViewAddModalToolBarInterface $addmodaltoolbar                       The AdminView AddModalToolBar Class.
 	 * @param ViewScript                        $viewscript                            The AdminView ViewScript Class.
@@ -363,6 +373,7 @@ final class EditView
 		ContentOne $contentone,
 		ContentMulti $contentmulti,
 		Fieldsetinterface $fieldset,
+		ModalSelectAssets $modalassets,
 		AdminViewAddToolBarInterface $addtoolbar,
 		AdminViewAddModalToolBarInterface $addmodaltoolbar,
 		ViewScript $viewscript,
@@ -396,6 +407,7 @@ final class EditView
 		$this->contentone = $contentone;
 		$this->contentmulti = $contentmulti;
 		$this->fieldset = $fieldset;
+		$this->modalassets = $modalassets;
 		$this->addtoolbar = $addtoolbar;
 		$this->addmodaltoolbar = $addmodaltoolbar;
 		$this->viewscript = $viewscript;
@@ -522,24 +534,18 @@ final class EditView
 			);
 
 			// DOCUMENT_CUSTOM_PHP <<<DYNAMIC>>>
-			if ($phpDocument = $this->dispenser->get(
-				'php_document', $nameSingleCode,
-				PHP_EOL, null, true,
-				false
-			))
+			$phpDocument = $this->dispenser->get(
+				'php_document', $nameSingleCode, PHP_EOL, null, true, false
+			);
+			$fieldset = (string) $this->contentmulti->get($nameSingleCode . '|FIELDSETS');
+			$pickerSetup = $this->modalassets->forForm($nameSingleCode, $fieldset, $resolvedFieldset);
+			if ($resolvedFieldset !== $fieldset)
 			{
-				$this->contentmulti->set($nameSingleCode . '|DOCUMENT_CUSTOM_PHP',
-					str_replace(
-						'$document->', '$this->getDocument()->', (string) $phpDocument
-					)
-				);
-				// clear some memory
-				unset($phpDocument);
+				$this->contentmulti->set($nameSingleCode . '|FIELDSETS', $resolvedFieldset);
 			}
-			else
-			{
-				$this->contentmulti->set($nameSingleCode . '|DOCUMENT_CUSTOM_PHP', '');
-			}
+			$this->contentmulti->set($nameSingleCode . '|DOCUMENT_CUSTOM_PHP',
+				str_replace('$document->', '$this->getDocument()->', (string) $phpDocument) . $pickerSetup
+			);
 			// LINKEDVIEWTABLESCRIPTS <<<DYNAMIC>>>
 			$this->contentmulti->set($nameSingleCode . '|LINKEDVIEWTABLESCRIPTS', '');
 
@@ -852,4 +858,3 @@ final class EditView
 		}
 	}
 }
-

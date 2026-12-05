@@ -71,7 +71,7 @@ final class InterfaceContractManifest
 			'implementations' => 3,
 			'concrete' => 3,
 			'implementation_hash' => '0608d30ff14e73be3e520f984845dd828eda505ee404080c3522fbc0ab9c60f9',
-			'signature_hash' => '5360fb5f42b087ce9d4b19930136e13441eedc743996b7c2008f722f1b580020'
+			'signature_hash' => 'bbcf97ebe2d72d52f7e7d202016fdb41cf49eb3a6e0cb2db1da942818fd71e53'
 		],
 		'VDM\\Joomla\\Componentbuilder\\Compiler\\Interfaces\\Architecture\\ComHelperClass\\CreateUserInterface' => [
 			'path' => 'VDM.Joomla/src/Componentbuilder/Compiler/Interfaces/Architecture/ComHelperClass/CreateUserInterface.php',

@@ -26,6 +26,7 @@ use VDM\Joomla\Componentbuilder\Compiler\Builder\ListJoin;
 use VDM\Joomla\Componentbuilder\Compiler\Builder\Lists;
 use VDM\Joomla\Componentbuilder\Compiler\Builder\MainTextField;
 use VDM\Joomla\Componentbuilder\Compiler\Builder\MetaData;
+use VDM\Joomla\Componentbuilder\Compiler\Builder\ModalSelect;
 use VDM\Joomla\Componentbuilder\Compiler\Builder\ModelBasicField;
 use VDM\Joomla\Componentbuilder\Compiler\Builder\ModelExpertField;
 use VDM\Joomla\Componentbuilder\Compiler\Builder\ModelExpertFieldInitiator;
@@ -131,6 +132,9 @@ class BuilderLZ implements ServiceProviderInterface
 
 		$container->alias(MetaData::class, 'Compiler.Builder.Meta.Data')
 			->share('Compiler.Builder.Meta.Data', [$this, 'getMetaData'], true);
+
+		$container->alias(ModalSelect::class, 'Compiler.Builder.Modal.Select')
+			->share('Compiler.Builder.Modal.Select', [$this, 'getModalSelect'], true);
 
 		$container->alias(ModelBasicField::class, 'Compiler.Builder.Model.Basic.Field')
 			->share('Compiler.Builder.Model.Basic.Field', [$this, 'getModelBasicField'], true);
@@ -426,6 +430,19 @@ class BuilderLZ implements ServiceProviderInterface
 	public function getMetaData(Container $container): MetaData
 	{
 		return new MetaData();
+	}
+
+	/**
+	 * Get the shared modal picker form and target registry.
+	 *
+	 * @param   Container  $container  The DI container.
+	 *
+	 * @return  ModalSelect
+	 * @since   6.3.0
+	 */
+	public function getModalSelect(Container $container): ModalSelect
+	{
+		return new ModalSelect();
 	}
 
 	/**
@@ -1104,4 +1121,3 @@ class BuilderLZ implements ServiceProviderInterface
 		return new ListColumnNumber();
 	}
 }
-

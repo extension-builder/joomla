@@ -97,7 +97,11 @@ final class ModalSelectForm
 		$definition = SiteModalSelectHelper::FIELDS[$picker];
 		$query = 'index.php?option=com_###component###&tmpl=component&layout=modal&picker='
 			. rawurlencode($picker) . '&pickerParent=' . $parentId . '&task=';
-		$field['urlSelect'] = (string) $field['urlSelect'] !== '' ? $query . 'display.jcbModalSelect' : '';
+		// Context-aware pickers also use this URL for their token-checked, same-site modalcontext.store POST.
+		// Both transports identify the target by the compiled list name and relationship key.
+		$params = ['view' => $definition['views'], 'titleKey' => $definition['key'], 'filter' => $definition['fixedFilters'] ?? []];
+		$field['urlSelect'] = (string) $field['urlSelect'] !== ''
+			? $query . 'display.jcbModalSelect&' . http_build_query($params, '', '&', PHP_QUERY_RFC3986) : '';
 
 		// A promoted edit form may reference a target which is only a site picker.
 		foreach (['new' => ['allowNew', 'urlNew', 'jcbModalNew'], 'edit' => ['allowEdit', 'urlEdit', 'jcbModalEdit']] as $flag => $action)

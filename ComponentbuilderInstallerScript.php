@@ -3290,6 +3290,8 @@ class Com_ComponentbuilderInstallerScript implements InstallerScriptInterface
 				MigratorFactory::_('Component.Data.Migrator.Guid')->process();
 			}
 
+			$this->updateModalSelectProperties();
+
 			echo '<div style="background-color: #fff;" class="alert alert-info"><a target="_blank" href="https://dev.vdm.io" title="Component Builder">
 				<img src="components/com_componentbuilder/assets/images/vdm-component.jpg"/>
 				</a>
@@ -5012,6 +5014,79 @@ class Com_ComponentbuilderInstallerScript implements InstallerScriptInterface
 				);
 			}
 		}
+	}
+
+	/**
+	 * Add missing optional settings to the bundled ModalSelect definition on upgrade.
+	 * Field type imports and local edits may have changed the property keys or order.
+	 */
+	protected function updateModalSelectProperties(): void
+	{
+		$db = $this->db;
+		$table = $db->quoteName('#__componentbuilder_fieldtype');
+		$column = $db->quoteName('properties');
+		$condition = $db->quoteName('guid') . ' = ' . $db->quote('a1cdb0a5-517c-425c-998a-333e92af3e32');
+		$query = $db->createQuery()->select($column)->from($table)->where($condition);
+		$original = $db->setQuery($query)->loadResult();
+		$properties = json_decode((string) $original);
+
+		if (!is_array($properties) && !($properties instanceof \stdClass))
+		{
+			return;
+		}
+
+		$defaults = [
+			'unique_in_subform' => [
+				'false',
+				'Set true to exclude selections made in other rows of the same repeatable subform.',
+			],
+			'modal_filters' => [
+				'',
+				'Preset existing list filters from the edit form. Use comma-separated mappings such as country_id=row.country, campus_id=form.campus. Sources can use row, parent or form.',
+			],
+			'cascade_filters' => [
+				'',
+				'Require source values before opening this picker and clear its selection when a source changes. Map existing list filters as in modal_filters, for example country_id=row.country.',
+			],
+			'modal_filter_visibility' => [
+				'show',
+				'Use show to display the filter controls, hide_preset to hide preset filter controls, or hide_all to hide the filter controls in the modal list.',
+			],
+		];
+		$names = array_column((array) $properties, 'name');
+		$missing = array_diff_key($defaults, array_flip(array_filter($names, 'is_string')));
+
+		if (!$missing)
+		{
+			return;
+		}
+
+		$index = count((array) $properties);
+		foreach ($missing as $name => [$example, $description])
+		{
+			$property = ['name' => $name, 'example' => $example, 'adjustable' => '1', 'description' => $description];
+
+			if (is_array($properties))
+			{
+				$properties[] = $property;
+			}
+			else
+			{
+				while (property_exists($properties, 'properties' . $index))
+				{
+					$index++;
+				}
+
+				$properties->{'properties' . $index++} = $property;
+			}
+		}
+
+		// Keep a concurrent field type edit intact. A later update can retry the merge.
+		$query = $db->createQuery()->update($table)
+			->set($column . ' = ' . $db->quote(json_encode($properties, JSON_THROW_ON_ERROR)))
+			->where($condition)
+			->where('CAST(' . $column . ' AS BINARY) = ' . $db->quote($original));
+		$db->setQuery($query)->execute();
 	}
 
 	/**

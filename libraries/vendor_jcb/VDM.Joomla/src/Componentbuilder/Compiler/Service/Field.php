@@ -28,6 +28,7 @@ use VDM\Joomla\Componentbuilder\Compiler\Field\Rule;
 use VDM\Joomla\Componentbuilder\Compiler\Field\Customcode;
 use VDM\Joomla\Componentbuilder\Compiler\Field\JoomlaSix\Customcode as J6Customcode;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\Field\CustomFieldCode;
+use VDM\Joomla\Componentbuilder\Compiler\Architecture\Field\ModalSelect\Assets as ModalSelectAssets;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\Field\TargetControlsScript;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\Field\IfValueScript;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\Field\ValueScript;
@@ -93,6 +94,9 @@ class Field implements ServiceProviderInterface
 
 		$container->alias(Name::class, 'Field.Name')
 			->share('Field.Name', [$this, 'getName'], true);
+
+		$container->alias(ModalSelectAssets::class, 'Architecture.Field.ModalSelect.Assets')
+			->share('Architecture.Field.ModalSelect.Assets', [$this, 'getModalSelectAssets'], true);
 
 		$container->alias(SiteModalFields::class, 'Field.SiteModalSelect')
 			->share('Field.SiteModalSelect', [$this, 'getSiteModalFields'], true);
@@ -262,6 +266,28 @@ class Field implements ServiceProviderInterface
 			$container->get('Placeholder'),
 			$container->get('Field.Unique.Name'),
 			$container->get('Compiler.Builder.Category.Other.Name')
+		);
+	}
+
+	/**
+	 * Get the modal select runtime publisher.
+	 *
+	 * @param   Container  $container  The compiler container.
+	 *
+	 * @return  ModalSelectAssets
+	 * @since   6.3.0
+	 */
+	public function getModalSelectAssets(Container $container): ModalSelectAssets
+	{
+		return new ModalSelectAssets(
+			$container->get('Compiler.Builder.Modal.Select'),
+			$container->get('Config'),
+			$container->get('Placeholder'),
+			$container->get('Language'),
+			$container->get('Utilities.Paths'),
+			$container->get('Utilities.Folder'),
+			$container->get('Utilities.File'),
+			$container->get('Utilities.Counter')
 		);
 	}
 

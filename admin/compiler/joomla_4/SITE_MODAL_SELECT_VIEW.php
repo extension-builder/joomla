@@ -34,6 +34,9 @@ trait SiteModalSelectView
 	/** @var  array  Descriptor authorised by the site controller. */
 	private array $siteModalField = [];
 
+	/** @var  array  Navigation state validated by an enhanced modal list model. */
+	private array $siteModalNavigation = [];
+
 	/** @var  int  Source record, or zero for a new form. */
 	private int $siteModalParent = 0;
 
@@ -83,9 +86,23 @@ trait SiteModalSelectView
 		$state = $this->state->toArray();
 		unset($state['list.start'], $state['list']['start'], $state['task']);
 		ksort($state);
+		$opening = method_exists($model, 'getModalContext') ? $model->getModalContext() : null;
+		if ($opening !== null)
+		{
+			// Carry the validated request or its short session handle through search and pagination.
+			$this->siteModalNavigation = array_intersect_key($model->getModalNavigation(), array_flip([
+				'jcb_modal', 'jcb_modal_opening', 'jcb_modal_continue'
+			]));
+			$this->siteModalNavigation += [
+				'view' => $this->siteModalField['views'], 'layout' => 'modal', 'titleKey' => $this->siteModalField['key']
+			];
+			$opening = array_intersect_key($opening, array_flip([
+				'opening', 'key', 'presets', 'cascade', 'exclude', 'visibility'
+			]));
+		}
 		$scope = hash('sha256', json_encode([
 			$this->siteModalPicker, $this->siteModalParent, $app->getIdentity()->id,
-			$app->getLanguage()->getTag(), $this->siteModalLimit, $state
+			$app->getLanguage()->getTag(), $this->siteModalLimit, $state, $opening
 		], JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR));
 		$sessionKey = 'com_###component###.modalSelect.pages';
 		$pages = $app->getUserState($sessionKey, []);
@@ -190,7 +207,7 @@ trait SiteModalSelectView
 			$params['lang'] = $language;
 		}
 
-		return $params;
+		return $params + $this->siteModalNavigation;
 	}
 
 	/**

@@ -30,6 +30,60 @@ use VDM\Tests\Support\CompilerDomainTestCase;
 final class ModalSelectTest extends CompilerDomainTestCase
 {
 	/**
+	 * The native XML contains only effective browser options for the current placement.
+	 *
+	 * @return  void
+	 * @since   6.3.0
+	 */
+	public function testPrepareNormalizesOptionsAndKeepsTheConfiguredReturnKey(): void
+	{
+		$subject = new ModalSelect($this->createStub(Structure::class), new ContentMulti());
+		$configured = [
+			'name' => 'student',
+			'urlSelect' => 'index.php?option=com_###component###&amp;view=students&amp;titleKey=guid',
+			'unique_in_subform' => 'true',
+			'modal_filters' => ' campus_id = form.campus , class_id = parent.class_id ',
+			'cascade_filters' => 'programme_id = row.programme',
+			'modal_filter_visibility' => 'hide_preset'
+		];
+		$row = $configured;
+		$subject->prepare($row, true);
+		$this->assertSame('student', $row['data-jcb-field']);
+		$this->assertSame('guid', $row['data-jcb-key']);
+		$this->assertSame('true', $row['data-jcb-unique-in-subform']);
+		$this->assertSame('campus_id=form.campus,class_id=parent.class_id', $row['data-jcb-modal-filters']);
+		$this->assertSame('programme_id=row.programme', $row['data-jcb-cascade-filters']);
+		$this->assertSame('hide_preset', $row['data-jcb-modal-filter-visibility']);
+		$this->assertArrayNotHasKey('unique_in_subform', $row);
+		$this->assertSame($configured['urlSelect'], $row['urlSelect']);
+
+		$subject->prepare($configured, false);
+		$this->assertArrayNotHasKey('data-jcb-unique-in-subform', $configured);
+		$this->assertArrayNotHasKey('data-jcb-cascade-filters', $configured);
+		$this->assertSame('campus_id=form.campus', $configured['data-jcb-modal-filters']);
+
+		$defaults = ['name' => 'student', 'unique_in_subform' => 'false', 'modal_filter_visibility' => 'show'];
+		$subject->prepare($defaults, true);
+		$this->assertSame(['name' => 'student'], $defaults);
+	}
+
+	/**
+	 * A preset and required dependency cannot claim the same target.
+	 *
+	 * @return  void
+	 * @since   6.3.0
+	 */
+	public function testPrepareRejectsDuplicateTargetBindings(): void
+	{
+		$subject = new ModalSelect($this->createStub(Structure::class), new ContentMulti());
+		$field = ['name' => 'student', 'modal_filters' => 'school=form.school', 'cascade_filters' => 'school=row.school'];
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage("target filter 'school' is mapped more than once");
+		$subject->prepare($field, true);
+	}
+
+	/**
 	 * URLs define the component and plural/singular views and custom keys request one override.
 	 *
 	 * @return  void

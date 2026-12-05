@@ -111,6 +111,7 @@ final class SiteModalSelect
 			$path = [];
 			$repeat = [];
 			$rowNames = [];
+			$sourceField = $field->getAttribute('name');
 			for ($node = $field; $node instanceof DOMElement; $node = $node->parentNode)
 			{
 				if ($node->tagName === 'field' || ($node->tagName === 'fields' && $node->hasAttribute('name')))
@@ -121,14 +122,19 @@ final class SiteModalSelect
 						continue 2;
 					}
 
-					$rowName = $node->getAttribute('fieldname') ?: $name;
+					if ($node->tagName === 'field')
+					{
+						$sourceField = $name;
+					}
+					$isSubform = strcasecmp($node->getAttribute('type'), 'subform') === 0;
+					$rowName = $isSubform ? ($node->getAttribute('fieldname') ?: $name) : $name;
 					if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $rowName))
 					{
 						continue 2;
 					}
 					array_unshift($rowNames, $rowName);
 					array_unshift($path, $name);
-					array_unshift($repeat, strcasecmp($node->getAttribute('type'), 'subform') === 0
+					array_unshift($repeat, $isSubform
 						&& in_array(strtolower($node->getAttribute('multiple')), ['true', '1'], true));
 				}
 			}
@@ -140,11 +146,11 @@ final class SiteModalSelect
 			$target['itemAccess'] = $this->permission->actionExist($view, 'core.access')
 				? $this->permission->getAction($view, 'core.access') : null;
 			$target['fieldActions'] = [];
-			foreach (array_keys($this->fields->get($source . '.' . $path[0], [])) as $action)
+			foreach (array_keys($this->fields->get($source . '.' . $sourceField, [])) as $action)
 			{
 				if (in_array($action, ['access', 'view', 'edit'], true))
 				{
-					$target['fieldActions'][] = $source . '.' . $action . '.' . $path[0];
+					$target['fieldActions'][] = $source . '.' . $action . '.' . $sourceField;
 				}
 			}
 			$target['source'] = $source;
@@ -190,7 +196,7 @@ final class SiteModalSelect
 		$table = $field->getAttribute('sql_title_table');
 		$key = $field->getAttribute('sql_title_key') ?: 'id';
 		$title = $field->getAttribute('sql_title_column') ?: 'id';
-		$filters = $this->fixedFilters($params['filter'] ?? []);
+		$filters = $this->fixedFilters($params);
 		// A custom filter, task, or return contract cannot be discarded safely.
 		if (array_diff(array_keys($params), ['option', 'view', 'layout', 'tmpl', 'titleKey', 'filter'])
 			|| $filters === null
@@ -212,26 +218,60 @@ final class SiteModalSelect
 	}
 
 	/**
-	 * Capture Joomla's declared filter[name]=value constraints without accepting a different request shape.
+	 * Capture bracket and legacy filter names without discarding literal constraints.
 	 *
-	 * @param   mixed  $filters  Parsed filter query data.
+	 * @param   array  $params  Parsed route, with accepted filter parameters removed.
 	 *
-	 * @return  array|null  A bounded scalar filter map, or null for unsupported routes.
+	 * @return  array|null  A map of scalar or multi-select values, or null for unsupported routes.
 	 * @since   6.3.0
 	 */
-	private function fixedFilters(mixed $filters): ?array
+	private function fixedFilters(array &$params): ?array
 	{
-		if (!is_array($filters) || count($filters) > 32)
+		$filters = $params['filter'] ?? [];
+		unset($params['filter']);
+		if (!is_array($filters))
+		{
+			return null;
+		}
+
+		foreach ($params as $key => $value)
+		{
+			if (!str_starts_with($key, 'filter_') || in_array($key, ['filter_order', 'filter_order_dir'], true))
+			{
+				continue;
+			}
+			$name = substr($key, 7);
+			if (array_key_exists($name, $filters))
+			{
+				return null;
+			}
+			$filters[$name] = $value;
+			unset($params[$key]);
+		}
+
+		if (count($filters) > 32)
 		{
 			return null;
 		}
 		foreach ($filters as $name => $value)
 		{
-			if (!is_string($name) || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $name)
-				|| !is_string($value) || strlen($value) > 1024)
+			if (!is_string($name) || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $name))
 			{
 				return null;
 			}
+			$values = is_array($value) ? $value : [$value];
+			if (count($values) > 128)
+			{
+				return null;
+			}
+			foreach ($values as $index => $entry)
+			{
+				if (!is_int($index) || $index < 0 || !is_string($entry) || strlen($entry) > 1024)
+				{
+					return null;
+				}
+			}
+			$filters[$name] = is_array($value) ? array_values($values) : $value;
 		}
 
 		return $filters;

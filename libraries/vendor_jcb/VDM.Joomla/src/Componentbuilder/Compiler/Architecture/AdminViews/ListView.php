@@ -807,13 +807,12 @@ class ListView
 				)
 			);
 
-			// VIEWS_MODAL_BODY <<<DYNAMIC>>>
-			$this->contentmulti->set($nameListCode . '|VIEWS_MODAL_BODY',
-				$this->viewbody->getModal(
-					$nameSingleCode,
-					$nameListCode
-				)
-			);
+			// Built-in bodies defer picker controls until every source form has been compiled.
+			// Custom view-body implementations keep their existing public contract.
+			$modalBody = $this->viewbody instanceof ViewBody
+				? $this->viewbody->getModalTemplate($nameSingleCode, $nameListCode)
+				: $this->viewbody->getModal($nameSingleCode, $nameListCode);
+			$this->contentmulti->set($nameListCode . '|VIEWS_MODAL_BODY', $modalBody);
 
 			// LISTHEAD <<<DYNAMIC>>>
 			$this->contentmulti->set($nameListCode . '|LISTHEAD',
@@ -1006,4 +1005,3 @@ class ListView
 		return PHP_EOL . '<script type="text/javascript">' . $script . '</script>';
 	}
 }
-

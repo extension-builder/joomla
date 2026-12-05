@@ -41,6 +41,31 @@ use VDM\Tests\Support\CompilerDomainTestCase;
 final class AttributesTest extends CompilerDomainTestCase
 {
 	/**
+	 * An installed field type can predate the optional ModalSelect properties.
+	 *
+	 * @return  void
+	 * @since   6.3.0
+	 */
+	public function testExplicitModalOptionsSurviveAnOlderFieldCatalogue(): void
+	{
+		$config = $this->compilerConfig();
+		$subject = new Attributes(
+			$config, new Registry(), new ListFieldClass(), new DoNotEscape(),
+			new Placeholder($config), $this->createStub(Customcode::class),
+			$this->inertCompilerCollaborator(Language::class), new Groups($this->createStub(DatabaseInterface::class))
+		);
+		$field = ['settings' => (object) [
+			'xml' => '<field name="student" type="ModalSelect" unique_in_subform="true" cascade_filters="county=row.county" />',
+			'properties' => [['name' => 'name', 'mandatory' => 1], ['name' => 'type', 'mandatory' => 1]]
+		]];
+		$multiple = false;
+		$label = '';
+		$result = $subject->set($field, 0, 'student', 'ModalSelect', $multiple, $label, 'COM_DEMO', 'courses', 'course', [], true);
+		$this->assertSame('true', $result['unique_in_subform']);
+		$this->assertSame('county=row.county', $result['cascade_filters']);
+	}
+
+	/**
 	 * Plain field XML is modeled into attributes and linked builder state.
 	 *
 	 * @return  void

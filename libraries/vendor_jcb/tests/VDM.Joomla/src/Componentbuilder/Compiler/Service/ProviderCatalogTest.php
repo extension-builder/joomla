@@ -80,9 +80,9 @@ final class ProviderCatalogTest extends ServiceProviderTestCase
 			'hash' => '9441e4b653baea61fae9536896c4121bb56b9fde3bbc259ce20b57bf08cbba03'
 		]];
 		yield 'architecture model' => [\VDM\Joomla\Componentbuilder\Compiler\Service\ArchitectureModel::class, [
-			'aliases' => 64,
-			'services' => 65,
-			'hash' => 'dc1a1b36d9b9ae0e8bba0089c89dd881835e47216d8372a92a7a5b51fa2bfc4c'
+			'aliases' => 65,
+			'services' => 66,
+			'hash' => '2c020d6291a0bdc7d852a71d2e86d773b72bfc7680efc48a11cbf8457e2e1a89'
 		]];
 		yield 'architecture module' => [\VDM\Joomla\Componentbuilder\Compiler\Service\ArchitectureModule::class, [
 			'aliases' => 30,
@@ -105,9 +105,9 @@ final class ProviderCatalogTest extends ServiceProviderTestCase
 			'hash' => 'af63e1152ba93b12852abe036d1ac456373368604f6c26f402e3ec4d61a2ef5c'
 		]];
 		yield 'builder L-Z' => [\VDM\Joomla\Componentbuilder\Compiler\Service\BuilderLZ::class, [
-			'aliases' => 63,
-			'services' => 63,
-			'hash' => 'd32fb1fd784d651b11e3ed6761c7b2922bcaddd5c2f64c7d7748d6be59159f18'
+			'aliases' => 64,
+			'services' => 64,
+			'hash' => 'a63bea7c23f27e4ae3b3ceba9e8a91a06e6cb1943cead5d701aa11c9042bf79a'
 		]];
 		yield 'compiler' => [\VDM\Joomla\Componentbuilder\Compiler\Service\Compiler::class, [
 			'aliases' => 6,
@@ -145,9 +145,9 @@ final class ProviderCatalogTest extends ServiceProviderTestCase
 			'hash' => 'd3336d2b890090fa098e9f46cc07594e6b001ab0c0e3668bb01e65a4a93bbeca'
 		]];
 		yield 'field' => [\VDM\Joomla\Componentbuilder\Compiler\Service\Field::class, [
-			'aliases' => 29,
-			'services' => 30,
-			'hash' => '6860dfbd9e9a297a91e6c9fc3f2d364855feb088484e3c590cf7229da73fa4aa'
+			'aliases' => 30,
+			'services' => 31,
+			'hash' => 'd2bbe306cb166573d2208974d333cac6ff5465fb71d38595357db935a83ed1cb'
 		]];
 		yield 'header' => [\VDM\Joomla\Componentbuilder\Compiler\Service\Header::class, [
 			'aliases' => 5,

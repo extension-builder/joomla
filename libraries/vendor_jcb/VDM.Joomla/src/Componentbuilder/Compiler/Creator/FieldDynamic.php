@@ -187,7 +187,7 @@ final class FieldDynamic implements Fielddynamicinterface
 				// special treatment for Modal Select
 				if ($typeName === 'ModalSelect')
 				{
-					$fieldAttributes['custom'] = $this->modalselect->extract($fieldAttributes);
+					$fieldAttributes['custom'] = $this->modalselect->prepare($fieldAttributes, false);
 				}
 
 				if ($this->groups->check($typeName, 'option'))
@@ -318,4 +318,3 @@ final class FieldDynamic implements Fielddynamicinterface
 		return $dynamicField;
 	}
 }
-

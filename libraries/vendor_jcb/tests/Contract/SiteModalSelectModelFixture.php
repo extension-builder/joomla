@@ -42,6 +42,38 @@ abstract class SiteModalSelectModelFixture extends AdminModel
 	abstract public function getSiteModalFilterForm(): ?Form;
 
 	/**
+	 * Read the target list model's native state.
+	 *
+	 * @return  object
+	 * @since   6.3.0
+	 */
+	abstract public function getSiteModalState(): object;
+
+	/**
+	 * Read one window of the target's visible rows.
+	 *
+	 * @return  array
+	 * @since   6.3.0
+	 */
+	abstract public function getSiteModalPage(array $field, int $offset, int $skip, int $limit): array;
+
+	/**
+	 * Read the current opening of a contextual subform picker.
+	 *
+	 * @return  array|null
+	 * @since   6.3.0
+	 */
+	abstract public function getModalContext(): ?array;
+
+	/**
+	 * Reuse the current contextual opening's transport arguments on the next request.
+	 *
+	 * @return  array
+	 * @since   6.3.0
+	 */
+	abstract public function getModalNavigation(): array;
+
+	/**
 	 * Look up a row through the configured administrator list model.
 	 *
 	 * @param   array   $field  Compiled field definition.

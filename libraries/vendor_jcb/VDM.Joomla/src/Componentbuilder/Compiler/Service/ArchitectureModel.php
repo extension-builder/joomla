@@ -67,6 +67,7 @@ use VDM\Joomla\Componentbuilder\Compiler\Architecture\JoomlaFour\Model\CheckInNo
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\JoomlaThree\Model\CheckInNow as J3CheckInNow;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\Model\StoredId as ModelStoredId;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\Model\PopulateState as ModelPopulateState;
+use VDM\Joomla\Componentbuilder\Compiler\Architecture\Model\ModalSelect as ModelModalSelect;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\Model\SortFields as ModelSortFields;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\Model\FilterFields as ModelFilterFields;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\Model\GetItemMethod as ModelGetItemMethod;
@@ -271,6 +272,9 @@ class ArchitectureModel implements ServiceProviderInterface
 
 		$container->alias(ModelStoredId::class, 'Architecture.Model.StoredId')
 			->share('Architecture.Model.StoredId', [$this, 'getModelStoredId'], true);
+
+		$container->alias(ModelModalSelect::class, 'Architecture.Model.ModalSelect')
+			->share('Architecture.Model.ModalSelect', [$this, 'getModelModalSelect'], true);
 
 		$container->alias(ModelPopulateState::class, 'Architecture.Model.PopulateState')
 			->share('Architecture.Model.PopulateState', [$this, 'getModelPopulateState'], true);
@@ -1434,6 +1438,27 @@ class ArchitectureModel implements ServiceProviderInterface
 	}
 
 	/**
+	 * Build the modal picker model finalizer.
+	 *
+	 * @param   Container  $container  The DI container.
+	 *
+	 * @return  ModelModalSelect
+	 * @since   6.3.0
+	 */
+	public function getModelModalSelect(Container $container): ModelModalSelect
+	{
+		return new ModelModalSelect(
+			$container->get('Compiler.Builder.Modal.Select'),
+			$container->get('Compiler.Builder.Content.Multi'),
+			$container->get('Compiler.Builder.Filter'),
+			$container->get('Compiler.Builder.Admin.Filter.Type'),
+			$container->get('Compiler.Builder.Database.Tables'),
+			$container->get('Compiler.Builder.Access.Switch'),
+			$container->get('Compiler.Builder.Category')
+		);
+	}
+
+	/**
 	 * Get The Model PopulateState Class.
 	 *
 	 * @param   Container  $container  The DI container.
@@ -1595,4 +1620,3 @@ class ArchitectureModel implements ServiceProviderInterface
 		);
 	}
 }
-

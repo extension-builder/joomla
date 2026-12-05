@@ -298,8 +298,18 @@ then
 	COMPONENT_DENIED_TOKEN="$(php "${SUITE_DIR}/token.php" "${SITE}" jcbapicomponentdenied)"
 	JCB_DISPOSABLE_TEST=1 python3 "${SUITE_DIR}/api-access.py" "${BASE_URL}" "${JCB_API_ACCESS_RUNTIME}" \
 		"${TOKEN}" "${READER_TOKEN}" "${DENIED_TOKEN}" "${COMPONENT_DENIED_TOKEN}" | tee "${OUT_DIR}/api-access.log"
+	for role in Reader Denied
+	do
+		user="jcbpicker${role,,}"
+		console user:add --username="${user}" --name="Picker ${role}" --password="${API_PASS}" \
+			--email="${user}@jcb.invalid" --usergroup="JCB Picker ${role}" --no-interaction > "${OUT_DIR}/${user}.log" 2>&1
+	done
 	JCB_DISPOSABLE_TEST=1 python3 "${SUITE_DIR}/site-modal-select.py" "${BASE_URL}" \
-		"${API_USER}" jcbapidenied "${API_PASS}" | tee "${OUT_DIR}/site-modal-select.log"
+		"${API_USER}" jcbpickerreader jcbpickerdenied "${API_PASS}" | tee "${OUT_DIR}/site-modal-select.log"
+	if [[ "${JCB_MODAL_BROWSER:-0}" == 1 ]]; then
+		JCB_DISPOSABLE_TEST=1 node "${SUITE_DIR}/site-modal-select-browser.cjs" \
+			"${BASE_URL}" "${API_USER}" "${API_PASS}" | tee "${OUT_DIR}/site-modal-select-browser.log"
+	fi
 	if [[ "${JCB_API_ACCESS_RUNTIME}" != 6.1.2 ]]
 	then
 		JCB_DISPOSABLE_TEST=1 php "${SUITE_DIR}/check-api-permissions-save.php" "${SITE}"

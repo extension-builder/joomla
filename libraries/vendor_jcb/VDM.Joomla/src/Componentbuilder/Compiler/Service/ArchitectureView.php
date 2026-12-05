@@ -2606,6 +2606,7 @@ class ArchitectureView implements ServiceProviderInterface
 			$container->get('Compiler.Builder.Content.One'),
 			$container->get('Compiler.Builder.Content.Multi'),
 			$container->get('Compiler.Creator.Fieldset'),
+			$container->get('Architecture.Field.ModalSelect.Assets'),
 			$container->get('Architecture.AdminView.AddToolBar'),
 			$container->get('Architecture.AdminView.AddModalToolBar'),
 			$container->get('Architecture.AdminView.ViewScript'),
@@ -2816,6 +2817,7 @@ class ArchitectureView implements ServiceProviderInterface
 			$container->get('Architecture.AdminViews.Shared'),
 			$container->get('Architecture.AdminViews.ListLink'),
 			$container->get('Architecture.View.Placeholders'),
+			$container->get('Architecture.Model.ModalSelect'),
 			$container->get('Architecture.AdminViews.SiteModalSelect')
 		);
 	}

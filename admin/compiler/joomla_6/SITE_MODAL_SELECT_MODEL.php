@@ -214,7 +214,8 @@ trait SiteModalSelectModel
 					'controller' => 'display', 'task' => 'jcbModalSelect',
 					'picker' => $this->siteModalScope, 'pickerParent' => $this->state->get('picker.parent', 0),
 					'titleKey' => $field['key'], 'id' => null, 'filter' => null, 'list' => null,
-					'form_submited' => null, 'limit' => null, 'limitstart' => null
+					'form_submited' => null, 'limit' => null, 'limitstart' => null,
+					'jcb_modal' => null, 'jcb_modal_opening' => null, 'jcb_modal_continue' => null
 				];
 				foreach (array_keys($bag->getArray()) as $name)
 				{

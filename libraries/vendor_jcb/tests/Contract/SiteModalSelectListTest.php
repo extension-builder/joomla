@@ -76,7 +76,21 @@ final class SiteModalSelectListTest extends JoomlaTestCase
 				. '$input = $this->app->getInput();'
 				. 'foreach ($items as $row) { $row->context = [$input->getCmd("view"), $input->getCmd("layout"),'
 				. '$input->get->getInt("filter_published"), $input->post->getInt("published"),'
-				. '$input->get("filter", [], "array"), $input->getUint("pickerParent")]; }',
+				. '$input->get("filter", [], "array"), $input->getUint("pickerParent"),'
+				. '$input->get("jcb_modal"), $input->get->get("jcb_modal_opening"), $input->post->get("jcb_modal_continue")]; }',
+			'###MODELEXPORTMETHOD###' => <<<'PHP'
+	public function getFilterForm($data = [], $loadData = true)
+	{
+		$form = new \Joomla\CMS\Form\Form('filter_countries');
+		$form->load('<form><fields name="filter"><field name="published" type="list"/></fields></form>');
+		if ($this->app->getInput()->getCmd('view') !== 'countries' || $this->app->getInput()->get('jcb_modal') !== null)
+		{
+			$form->removeField('published', 'filter');
+		}
+
+		return $form;
+	}
+PHP,
 			'Joomla___39403062_84fb_46e0_bac4_0023f766e827___Power' => '\\Joomla\\CMS\\Factory',
 			'Joomla___a6ee04f5_33c7_4a9b_aa6d_6a03f3715a88___Power' => '\\Joomla\\CMS\\Application\\CMSApplication',
 		];
@@ -124,6 +138,7 @@ final class SiteModalSelectListTest extends JoomlaTestCase
 		// Simulate an unrelated site form's request with conflicting GET, POST and list filters.
 		$parent = [
 			'view' => 'shipment', 'layout' => 'edit', 'id' => 11,
+			'jcb_modal' => '{"key":"id","exclude":[5]}', 'jcb_modal_opening' => str_repeat('a', 32), 'jcb_modal_continue' => '1',
 			'filter_published' => '0', 'published' => '0', 'filter' => ['published' => '0', 'search' => 'unrelated'],
 		];
 		foreach ([$input, $input->get, $input->post] as $bag)
@@ -133,9 +148,13 @@ final class SiteModalSelectListTest extends JoomlaTestCase
 				$bag->set($name, $value);
 			}
 		}
+		$filterForm = $model()->getSiteModalFilterForm();
+		$this->assertSame('1', $filterForm->getValue('published', 'filter'));
+		$this->assertSame('true', $filterForm->getFieldAttribute('published', 'disabled', null, 'filter'));
+		$this->assertSame('true', $filterForm->getFieldAttribute('published', 'readonly', null, 'filter'));
 		$item = $model()->findSiteModalItem($field, '5', true);
 		$this->assertSame('five', $item->guid);
-		$this->assertSame(['countries', 'modal', 1, 1, ['published' => '1'], 11], $item->context);
+		$this->assertSame(['countries', 'modal', 1, 1, ['published' => '1'], 11, null, null, null], $item->context);
 		$this->assertSame('six', $model()->findSiteModalItem($field, 'six')->guid);
 		foreach (['two', 'three', 'four', 'draft', 'unknown'] as $excluded)
 		{

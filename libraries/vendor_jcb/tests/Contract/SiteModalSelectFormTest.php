@@ -68,6 +68,17 @@ final class SiteModalSelectFormTest extends JoomlaTestCase
 		$picker = 'shipment.details.lines.country';
 		$this->assertTrue($helper::actions($form, $picker)['select']);
 
+		$field = $form->getXml()->xpath('.//field[@name="country"]')[0];
+		parse_str(parse_url((string) $field['urlSelect'], PHP_URL_QUERY), $query);
+		$this->assertSame('display.jcbModalSelect', $query['task']);
+		$this->assertSame('countries', $query['view'], 'The context store and the administrator list use the same view key.');
+		$this->assertSame('guid', $query['titleKey']);
+		$this->assertSame(['published' => '1'], $query['filter']);
+		$this->assertSame($picker, $query['picker']);
+		$this->assertSame('11', $query['pickerParent']);
+		$this->assertSame('true', (string) $field['data-jcb-unique-in-subform']);
+		$this->assertSame('guid', (string) $field['data-jcb-key']);
+
 		$first = ['label' => 'First', 'country' => 'hidden'];
 		$second = ['label' => 'Second', 'country' => 'visible'];
 		$model->method('getItem')->willReturn((object) [
@@ -137,6 +148,7 @@ final class SiteModalSelectFormTest extends JoomlaTestCase
 			'rowNames' => ['details', 'line', 'country'],
 			'view' => 'country', 'views' => 'countries', 'key' => 'guid', 'title' => 'name', 'fieldActions' => [],
 			'access' => 'country.access', 'itemAccess' => null, 'select' => true, 'clear' => false,
+			'fixedFilters' => ['published' => '1'],
 			'siteEdit' => $newOnly, 'allowEdit' => false, 'allowNew' => $newOnly,
 		];
 		$markers = [
@@ -151,7 +163,7 @@ final class SiteModalSelectFormTest extends JoomlaTestCase
 
 		$form = new Form('shipment');
 		$form->load('<form><fields name="details"><fieldset><field type="subform" name="lines" fieldname="line" multiple="true">
-			<form hidden="true"><field type="ModalSelect" name="country" clear="false" urlSelect="index.php" /></form>
+			<form hidden="true"><field type="ModalSelect" name="country" clear="false" urlSelect="index.php" data-jcb-unique-in-subform="true" data-jcb-key="guid" /></form>
 			</field></fieldset></fields></form>');
 		if ($newOnly)
 		{

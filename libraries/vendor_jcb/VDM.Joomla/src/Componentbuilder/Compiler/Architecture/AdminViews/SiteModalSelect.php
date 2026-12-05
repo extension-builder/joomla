@@ -321,7 +321,8 @@ final class SiteModalSelect
 			$this->multi->set($list . '|CHECKINCALL',
 				"\n\t\tif (\$this->siteModalScope === null)\n\t\t{" . $checkin . "\n\t\t}");
 		}
-		$this->multi->set($list . '|SITE_MODAL_SELECT_BODY', $this->body->getModal($single, $list, true));
+		$enhanced = (bool) $this->multi->get($list . '|MODAL_PICKER_MEMBERS');
+		$this->multi->set($list . '|SITE_MODAL_SELECT_BODY', $this->body->getModal($single, $list, true, $enhanced));
 		$rows = (string) $this->multi->get($list . '|LISTBODY');
 		$buttons = $this->links->getButtons($list);
 		$this->multi->set($list . '|SITE_MODAL_SELECT_ROWS', $buttons === '' ? $rows : str_replace($buttons, '', $rows));

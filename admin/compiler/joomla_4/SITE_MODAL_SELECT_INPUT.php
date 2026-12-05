@@ -10,6 +10,7 @@ defined('_JCB_TEMPLATE') or die;
 ###BOM###
 use Joomla\CMS\Factory;
 use Joomla\CMS\Layout\LayoutHelper;
+use Joomla\CMS\Uri\Uri;
 use ###NAMESPACEPREFIX###\Component\###ComponentNamespace###\Site\Helper\SiteModalSelectHelper;
 
 defined('_JEXEC') or die;
@@ -36,6 +37,25 @@ if ($definition !== null)
 {
 	$displayData['canDo']['select'] = !empty($flags['select']) && !empty($definition['select']);
 	$displayData['canDo']['clear'] = !empty($flags['clear']) && !empty($definition['clear']);
+
+	// Keep the view in the query string for the short-context POST even when a public SEF menu
+	// uses the same view name. The site picker task still derives its model from the authorised field.
+	$contextAttributes = ['data-jcb-unique-in-subform', 'data-jcb-modal-filters', 'data-jcb-cascade-filters', 'data-jcb-modal-filter-visibility'];
+	if ($displayData['canDo']['select'] && array_intersect($contextAttributes, array_keys($displayData['dataAttributes'])))
+	{
+		$app = Factory::getApplication();
+		$input = method_exists($app, 'getInput') ? $app->getInput() : $app->input;
+		$url = new Uri(Uri::root(true) . '/' . $displayData['urls']['select']);
+		if ($itemId = $input->getUint('Itemid'))
+		{
+			$url->setVar('Itemid', $itemId);
+		}
+		if ($lang = $input->getCmd('lang'))
+		{
+			$url->setVar('lang', $lang);
+		}
+		$displayData['urls']['select'] = $url->toString();
+	}
 
 	if (!empty($definition['siteEdit']) && empty($definition['filterOnly']))
 	{

@@ -19,6 +19,7 @@ A promoted edit form needs to select a record using the site's identity while pr
 - `admin/compiler/joomla_4/SITE_MODAL_SELECT_INPUT.php`
 - `admin/compiler/joomla_4/SITE_MODAL_SELECT_LIST.php`
 - `admin/compiler/joomla_4/SITE_MODAL_SELECT_MODEL.php`
+- `admin/compiler/joomla_4/SITE_MODAL_SELECT_ROWS.php`
 - `admin/compiler/joomla_4/SITE_MODAL_SELECT_VIEW.php`
 - `admin/compiler/joomla_4/SITE_PICKER_EDIT.php`
 - `admin/compiler/joomla_4/SITE_PICKER_EDIT_TRAIT.php`
@@ -31,6 +32,7 @@ A promoted edit form needs to select a record using the site's identity while pr
 - `admin/compiler/joomla_6/SITE_MODAL_SELECT_INPUT.php`
 - `admin/compiler/joomla_6/SITE_MODAL_SELECT_LIST.php`
 - `admin/compiler/joomla_6/SITE_MODAL_SELECT_MODEL.php`
+- `admin/compiler/joomla_6/SITE_MODAL_SELECT_ROWS.php`
 - `admin/compiler/joomla_6/SITE_MODAL_SELECT_VIEW.php`
 - `admin/compiler/joomla_6/SITE_PICKER_EDIT.php`
 - `admin/compiler/joomla_6/SITE_PICKER_EDIT_TRAIT.php`
@@ -78,6 +80,7 @@ The Joomla 5 and Joomla 6 template families have corresponding responsibilities.
 | `admin/compiler/joomla_4/SITE_MODAL_SELECT_INPUT.php` | jcb.modal-select field layout | Resolves a permitted label and native Joomla dialog controls for the individual field instance. |
 | `admin/compiler/joomla_4/SITE_MODAL_SELECT_LIST.php` | private modal layout and modalSelectRows | Runs existing modal body and footer hooks and returns the allowed row key and title to the opener. |
 | `admin/compiler/joomla_4/SITE_MODAL_SELECT_MODEL.php` | SiteModalSelectModel::findSiteModalItem and getSiteModalPage | Uses the real query and post-processing hooks for selection, title resolution and visible pagination. |
+| `admin/compiler/joomla_4/SITE_MODAL_SELECT_ROWS.php` | private body partial | Renders the administrator model rows with their modal callbacks and omits generated administrator-only action links. |
 | `admin/compiler/joomla_4/SITE_MODAL_SELECT_VIEW.php` | SiteModalSelectView::prepareSiteModalSelect and loadTemplate | Binds installed admin filters and fixes the picker template root independently of public site views. |
 | `admin/compiler/joomla_4/SITE_PICKER_EDIT.php` | site target pickeredit form | Wraps the promoted edit body in a dialog-specific save and cancel form. |
 | `admin/compiler/joomla_4/SITE_PICKER_EDIT_TRAIT.php` | SiteModalEditTrait::jcbModalEdit, jcbModalNew, jcbModalForm and jcbModalSubmit | Uses the site form controller and a session-bound dialog for opening, validation, save, cancel and return. |
@@ -96,6 +99,7 @@ The Joomla 5 and Joomla 6 template families have corresponding responsibilities.
 | `admin/compiler/joomla_6/SITE_MODAL_SELECT_INPUT.php` | jcb.modal-select field layout | Resolves a permitted label and native Joomla dialog controls for the individual field instance. |
 | `admin/compiler/joomla_6/SITE_MODAL_SELECT_LIST.php` | private modal layout and modalSelectRows | Runs existing modal body and footer hooks and returns the allowed row key and title to the opener. |
 | `admin/compiler/joomla_6/SITE_MODAL_SELECT_MODEL.php` | SiteModalSelectModel::findSiteModalItem and getSiteModalPage | Uses the real query and post-processing hooks for selection, title resolution and visible pagination. |
+| `admin/compiler/joomla_6/SITE_MODAL_SELECT_ROWS.php` | private body partial | Renders the administrator model rows with their modal callbacks and omits generated administrator-only action links. |
 | `admin/compiler/joomla_6/SITE_MODAL_SELECT_VIEW.php` | SiteModalSelectView::prepareSiteModalSelect and loadTemplate | Binds installed admin filters and fixes the picker template root independently of public site views. |
 | `admin/compiler/joomla_6/SITE_PICKER_EDIT.php` | site target pickeredit form | Wraps the promoted edit body in a dialog-specific save and cancel form. |
 | `admin/compiler/joomla_6/SITE_PICKER_EDIT_TRAIT.php` | SiteModalEditTrait::jcbModalEdit, jcbModalNew, jcbModalForm and jcbModalSubmit | Uses the site form controller and a session-bound dialog for opening, validation, save, cancel and return. |
@@ -108,11 +112,26 @@ The Joomla 5 and Joomla 6 template families have corresponding responsibilities.
 - Authorized site editors retain selection for administrator-only targets. New and Edit require an explicitly promoted target, an enabled field action and the target's own permissions. Edit follows the selected row.
 - A supported field keeps Joomla's native labels, buttons, keyboard handling and dialog focus behavior. Scoped browser handling also applies to dynamically added repeatable rows.
 - A component may keep a public list with the same name. Private picker templates and partials have their own root. Queries and custom display code run in the site application with the site identity.
-- The change targets generated Joomla 5 and 6 components. The compiler recognizes internal native Modal Select fields with a resolvable local model and relationship key. Third-party selectors retain their own implementation.
+- The change targets generated Joomla 5 and 6 components. The integration was verified with `feature/modal-select-subform-filters` at `b73a1bd`. Literal URL filters constrain selection and submitted relationships. The contextual field options supply opening-specific presets, cascades, filter visibility and sibling exclusions.
+- The compiler recognizes internal native Modal Select fields with a resolvable local model and relationship key. Third-party selectors retain their own implementation.
 
 ## Verification
 
-Verification in progress.
+| Check | Environment and result |
+| --- | --- |
+| `composer test` | PHP 8.4.28 passed 5,676 tests with 70,540 assertions on the combined branch. |
+| `check-php-style.php`, `check-test-ownership.php`, `check-container-keys.php`, `check-moved-conditions.php` | The changed PHP, ownership, container registration and legacy-helper checks passed against the feature base. |
+| Installed Demo HTTP scenario | Passed on Joomla 5.4.11, 6.1.2 and 6.2.1. Covered site-only login, selection-only and denied groups, row viewing levels, modal filters, search, paging, unaffected public Countries, GUID selection, and new/edit/cancel/save with invalid-submit retry. |
+| Installed Demo with Chromium | On 5.4.11 and 6.2.1, selecting a GUID, editing, cancelling and clearing worked. An administrator-only target displayed the selection control with no Edit action. |
+| `node --test libraries/vendor_jcb/tests/javascript/site-modal-select-browser.cjs` | The complete compiler browser suite passed 29 tests. Chromium executed Joomla's native field and dialog assets for both template families. Covered subsequent selection, cloned subform rows and closing a checked-out record using Escape. |
+| Runtime model and policy contract tests | SQLite exercised authored query and item hooks, pinned filters, record visibility and the return key. Tests cover the changing permissions of an existing record and permissions on each nested modal filter. |
+| Combined unique-subform scenario | Installed Joomla 5.4.11 and 6.2.1 accepted two different GUIDs in repeatable rows. The second row excluded the first Country, its State picker followed its own Country, and cancelling Edit preserved both values. |
+| Existing administrator routes | The installed Countries list and administrator modal retained native record links, GUIDs and titles. |
+| Baseline compilation | Two compiles of the same fixture produced 2,108 byte-identical existing entries. No entries were removed. All existing templates, layouts and form XML were byte-identical. |
+
+### GUI coverage and scope
+
+The compiled component exercises a site form rather than a JCB administrator screen. Browser coverage is in `libraries/vendor_jcb/tests/javascript/site-modal-select-browser.cjs`. Installed site acceptance uses `libraries/vendor_jcb/tests/api/site-modal-select.py` and `site_modal_dialog.py` through the existing API job. The installed two-row browser scenario runs on the Joomla 6.2.1 matrix leg and is in `libraries/vendor_jcb/tests/api/site-modal-select-browser.cjs`. Joomla 4 and external custom selectors fall outside the feature's compile targets.
 
 ## Risks, limitations and rollback
 
@@ -136,6 +155,7 @@ The repository checkout contains the distributable templates. The upstream JCB d
 | `admin/compiler/joomla_4/SITE_MODAL_SELECT_INPUT.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |
 | `admin/compiler/joomla_4/SITE_MODAL_SELECT_LIST.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |
 | `admin/compiler/joomla_4/SITE_MODAL_SELECT_MODEL.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |
+| `admin/compiler/joomla_4/SITE_MODAL_SELECT_ROWS.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |
 | `admin/compiler/joomla_4/SITE_MODAL_SELECT_VIEW.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |
 | `admin/compiler/joomla_4/SITE_PICKER_EDIT.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |
 | `admin/compiler/joomla_4/SITE_PICKER_EDIT_TRAIT.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |
@@ -154,6 +174,7 @@ The repository checkout contains the distributable templates. The upstream JCB d
 | `admin/compiler/joomla_6/SITE_MODAL_SELECT_INPUT.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |
 | `admin/compiler/joomla_6/SITE_MODAL_SELECT_LIST.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |
 | `admin/compiler/joomla_6/SITE_MODAL_SELECT_MODEL.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |
+| `admin/compiler/joomla_6/SITE_MODAL_SELECT_ROWS.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |
 | `admin/compiler/joomla_6/SITE_MODAL_SELECT_VIEW.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |
 | `admin/compiler/joomla_6/SITE_PICKER_EDIT.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |
 | `admin/compiler/joomla_6/SITE_PICKER_EDIT_TRAIT.php` | JCB compiler template packaging definition, mapping unverified | Yes | Pending source identification | JCB maintainer to trace this asset and compare the regenerated file. |

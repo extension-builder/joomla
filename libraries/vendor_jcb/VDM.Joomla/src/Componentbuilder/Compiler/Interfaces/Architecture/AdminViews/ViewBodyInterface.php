@@ -38,10 +38,11 @@ interface ViewBodyInterface
 	 * @param   string  $nameListCode    The list code name of the view.
 	 *
 	 * @param   bool    $sitePicker      Whether to use the protected site picker route.
+	 * @param   bool    $enhanced        Whether the target model supports modal filters and exclusions.
 	 *
 	 * @return  string  The generated modal view body.
 	 *
 	 * @since   6.1.7
 	 */
-	public function getModal(string $nameSingleCode, string $nameListCode, bool $sitePicker = false): string;
+	public function getModal(string $nameSingleCode, string $nameListCode, bool $sitePicker = false, bool $enhanced = false): string;
 }

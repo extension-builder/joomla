@@ -76,13 +76,15 @@ final class SiteModalSelectTest extends ArchitectureTestCase
 		$app->expects($this->once())->method('enqueueMessage')->with($this->stringContains('order.limited'), 'warning');
 		$fields = new SiteModalSelect($this->permission(), new PermissionFields(), $app);
 		$links = [
-			'limited' => 'index.php?option=com_shop&amp;view=countries&amp;layout=modal&amp;filter_region=na',
+			'limited' => 'index.php?option=com_shop&amp;view=countries&amp;layout=modal&amp;filter_order=na',
 			'foreign' => 'https://example.org/index.php?option=com_shop&amp;view=countries&amp;layout=modal',
 			'other' => 'index.php?option=com_elsewhere&amp;view=countries&amp;layout=modal',
 			'public' => 'index.php?option=com_shop&amp;view=countries&amp;layout=public',
 			'local' => 'index.php?option=com_shop&amp;view=countries&amp;layout=modal',
 			'plugin' => 'index.php?option=com_shop&amp;view=countries&amp;layout=modal&amp;filter[extension_type]=plugins',
-			'group' => 'index.php?option=com_shop&amp;view=countries&amp;layout=modal&amp;filter[getgroup]=main'
+			'group' => 'index.php?option=com_shop&amp;view=countries&amp;layout=modal&amp;filter[getgroup]=main',
+			'presets' => 'index.php?option=com_shop&amp;view=countries&amp;layout=modal&amp;filter_published=1'
+				. '&amp;filter[tags][]=red&amp;filter[tags][]=green&amp;filter_regions[2]=na&amp;filter_regions[4]=za'
 		];
 		$xml = '';
 		foreach ($links as $name => $link)
@@ -91,9 +93,11 @@ final class SiteModalSelectTest extends ArchitectureTestCase
 				. ' urlSelect="' . $link . '"/>';
 		}
 		$definitions = $fields->discover($xml, 'shop', 'order', ['countries' => 'country'], []);
-		$this->assertSame(['order.local', 'order.plugin', 'order.group'], array_keys($definitions));
+		$this->assertSame(['order.local', 'order.plugin', 'order.group', 'order.presets'], array_keys($definitions));
 		$this->assertSame(['extension_type' => 'plugins'], $definitions['order.plugin']['fixedFilters']);
 		$this->assertSame(['getgroup' => 'main'], $definitions['order.group']['fixedFilters']);
+		$this->assertSame(['tags' => ['red', 'green'], 'published' => '1', 'regions' => ['na', 'za']],
+			$definitions['order.presets']['fixedFilters']);
 		$this->assertSame('core.manage', $definitions['order.local']['access']);
 		$this->assertFalse($definitions['order.local']['siteEdit']);
 	}

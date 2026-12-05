@@ -20,6 +20,10 @@
  * @since   1.0.0
  */
 return [
+	'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/Field/ModalSelect/Assets.php' => [
+		'mode' => 'integration',
+		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/Field/ModalSelect/AssetsTest.php'
+	],
 	'VDM.Joomla/src/Componentbuilder/Compiler/Field/JoomlaSix/Customcode.php' => [
 		'mode' => 'integration',
 		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Field/JoomlaSix/CustomcodeTest.php'
@@ -1260,6 +1264,10 @@ return [
 		'mode' => 'contract',
 		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/ModelListStateTest.php'
 	],
+	'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/Model/ModalSelect.php' => [
+		'mode' => 'integration',
+		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/Model/ModalSelectTest.php'
+	],
 	'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/Model/PopulateState.php' => [
 		'mode' => 'contract',
 		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/ModelListStateTest.php'
@@ -1655,6 +1663,10 @@ return [
 	'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/ComHelperClass/UikitMethods.php' => [
 		'mode' => 'unit',
 		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/ComHelperClass/UikitMethodsTest.php'
+	],
+	'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/AdminViews/ModalSelectPresentation.php' => [
+		'mode' => 'contract',
+		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/AdminViews/ModalSelectPresentationTest.php'
 	],
 	'VDM.Joomla/src/Componentbuilder/Compiler/Architecture/AdminViews/ViewBody.php' => [
 		'mode' => 'contract',
@@ -2591,6 +2603,10 @@ return [
 	'VDM.Joomla/src/Componentbuilder/Compiler/Builder/MetaData.php' => [
 		'mode' => 'contract',
 		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Builder/BuilderRegistryContractTest.php'
+	],
+	'VDM.Joomla/src/Componentbuilder/Compiler/Builder/ModalSelect.php' => [
+		'mode' => 'unit',
+		'owner' => 'VDM.Joomla/src/Componentbuilder/Compiler/Builder/ModalSelectTest.php'
 	],
 	'VDM.Joomla/src/Componentbuilder/Compiler/Builder/ModelBasicField.php' => [
 		'mode' => 'contract',

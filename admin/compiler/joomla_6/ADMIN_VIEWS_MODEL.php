@@ -26,7 +26,7 @@ namespace ###NAMESPACEPREFIX###\Component\###ComponentNamespace###\Administrator
  * @since  1.6
  */
 class ###Views###Model extends ListModel
-{###SITE_MODAL_SELECT_MODEL###
+{###SITE_MODAL_SELECT_MODEL######MODAL_PICKER_MEMBERS###
 	/**
 	 * The application object.
 	 *
@@ -99,10 +99,10 @@ class ###Views###Model extends ListModel
 		if ($layout = $input->get('layout'))
 		{
 			$this->context .= '.' . $layout;
-		}###POPULATESTATE###
+		}###MODAL_PICKER_BEGIN######POPULATESTATE###
 
 		// List state information.
-		parent::populateState($ordering, $direction);
+		parent::populateState($ordering, $direction);###MODAL_PICKER_FINISH###
 	}
 
 	/**
@@ -126,7 +126,7 @@ class ###Views###Model extends ListModel
 	 * @return  string    An SQL query
 	 * @since   1.6
 	 */
-	protected function getListQuery()
+	protected function getListQuery###MODAL_PICKER_QUERY_SUFFIX###()
 	{###LICENSE_LOCKED_CHECK###
 		###LISTQUERY###
 	}###MODELEXPORTMETHOD######LICENSE_LOCKED_SET_BOOL###
@@ -139,7 +139,7 @@ class ###Views###Model extends ListModel
 	 */
 	protected function getStoreId($id = '')
 	{
-		###STOREDID###
+		###STOREDID######MODAL_PICKER_STORE###
 
 		return parent::getStoreId($id);
 	}

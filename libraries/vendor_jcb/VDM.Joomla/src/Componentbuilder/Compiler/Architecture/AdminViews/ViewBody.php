@@ -208,12 +208,31 @@ class ViewBody implements ViewBodyInterface
 	 * @param   string  $nameListCode    The list code name of the view.
 	 *
 	 * @param   bool    $sitePicker      Whether to use the protected site picker route.
+	 * @param   bool    $enhanced        Whether the target model supports modal filters and exclusions.
 	 *
 	 * @return  string  The generated modal view body.
 	 *
 	 * @since   6.1.7
 	 */
-	public function getModal(string $nameSingleCode, string $nameListCode, bool $sitePicker = false): string
+	public function getModal(string $nameSingleCode, string $nameListCode, bool $sitePicker = false, bool $enhanced = false): string
+	{
+		return ModalSelectPresentation::prepare(
+			$this->getModalTemplate($nameSingleCode, $nameListCode, $sitePicker), $enhanced, $sitePicker
+		);
+	}
+
+	/**
+	 * Build the modal body with insertion points for targets declared by later forms.
+	 *
+	 * @param   string  $nameSingleCode  The single code name of the view.
+	 * @param   string  $nameListCode    The list code name of the view.
+	 *
+	 * @param   bool    $sitePicker      Whether to use the protected site picker route.
+	 *
+	 * @return  string  The modal layout awaiting target resolution.
+	 * @since   6.3.0
+	 */
+	public function getModalTemplate(string $nameSingleCode, string $nameListCode, bool $sitePicker = false): string
 	{
 		// set component name
 		$component = $this->config->component_code_name;
@@ -229,16 +248,16 @@ class ViewBody implements ViewBodyInterface
 		);
 		if ($sitePicker)
 		{
-			$body[] = '<form action="<?php echo $this->siteModalUrl(); ?>" method="post" name="adminForm" id="adminForm">';
+			$body[] = '###JCB_MODAL_OPEN###<form action="<?php echo $this->siteModalUrl(); ?>" method="post" name="adminForm" id="adminForm">';
 		}
 		else
 		{
-			$body[] = "<form action=\"<?php echo Joomla__" . "_d4c76099_4c32_408a_8701_d0a724484dfd___Power::_('index.php?option=com_"
-				. $component . "&view=" . $nameListCode
-				. "&layout=modal&tmpl=component&titleKey=' . \$this->getModalTitleKey()); ?>\" method=\"post\" name=\"adminForm\" id=\"adminForm\">";
+			$body[] = "###JCB_MODAL_OPEN###<form action=\"<?php echo Joomla__" . "_d4c76099_4c32_408a_8701_d0a724484dfd___Power::_('index.php?option=com_"
+			. $component . "&view=" . $nameListCode
+			. "&layout=modal&tmpl=component&titleKey=' . \$this->getModalTitleKey()###JCB_MODAL_TOKEN###); ?>\" method=\"post\" name=\"adminForm\" id=\"adminForm\">";
 		}
 		$body[] = Indent::_(1)
-			. "<div id=\"j-main-container\">";
+			. "<div id=\"j-main-container\">###JCB_MODAL_INPUTS###";
 		// Trigger Event: jcb_ce_onSetModalViewsFormTop
 		$this->event->trigger(
 			'jcb_ce_onSetModalViewsFormTop', [&$body, &$nameSingleCode, &$nameListCode]
@@ -246,17 +265,17 @@ class ViewBody implements ViewBodyInterface
 		// check if the filter type is sidebar (2 = topbar)
 		if ($this->adminfiltertype->get($nameListCode, 1) == 2)
 		{
-			foreach ($this->getSearchTools($nameListCode) as $line)
-			{
-				$body[] = $line;
-			}
+			$searchTools = $this->getSearchTools($nameListCode);
+			$searchTools[0] = '###JCB_MODAL_SEARCH###' . $searchTools[0];
+			$searchTools[array_key_last($searchTools)] .= '###JCB_MODAL_SEARCH_END###';
+			array_push($body, ...$searchTools);
 		}
 		$body[] = "<?php if (empty(\$this->items)): ?>";
 		$body[] = Indent::_(1)
 			. "<div class=\"alert alert-no-items\">";
 		$body[] = Indent::_(2)
 			. "<?php echo Joomla__" . "_ba6326ef_cb79_4348_80f4_ab086082e3c5___Power::_('JGLOBAL_NO_MATCHING_RESULTS'); ?>";
-		$body[] = Indent::_(1) . "</div>";
+		$body[] = Indent::_(1) . "</div>###JCB_MODAL_EMPTY_END###";
 		$body[] = "<?php else : ?>";
 		foreach ($this->getTable($nameSingleCode) as $line)
 		{
