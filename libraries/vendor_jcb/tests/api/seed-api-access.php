@@ -76,10 +76,47 @@ try
 		}
 	}
 	unset($view);
+
+	// Country stays administrator-only. An independently authored public Countries
+	// view proves that selection does not depend on the site's plural view route.
+	$publicGuid = '17ec47e5-cca2-4bcf-9a60-b6deddbabe57';
+	$markup = base64_encode('<p id="public-countries-fixture">Public countries directory</p>');
+	$insert = $db->prepare("INSERT INTO `{$prefix}componentbuilder_site_view`
+		(guid, name, system_name, codename, main_get, `default`, published, created)
+		VALUES (?, 'Countries', 'Public Countries', 'countries', 'bf0c72e1-f608-4d15-be16-572453fd0076', ?, 1, NOW())");
+	$insert->bind_param('ss', $publicGuid, $markup);
+	$insert->execute();
+	$siteViews['countries'] = ['siteview' => $publicGuid, 'public_access' => '1', 'access' => '0'];
 	$json = json_encode($siteViews, JSON_THROW_ON_ERROR);
 	$update = $db->prepare("UPDATE `{$prefix}componentbuilder_component_site_views` SET addsite_views = ? WHERE id = ?");
 	$update->bind_param('si', $json, $siteLinks['id']);
 	$update->execute();
+
+	// City can edit its selected State. State can only select its Country.
+	$adminLinks = $db->query("SELECT id, addadmin_views FROM `{$prefix}componentbuilder_component_admin_views`
+		WHERE joomla_component = '{$demo}' AND published = 1 FOR UPDATE")->fetch_assoc();
+	$adminViews = json_decode($adminLinks['addadmin_views'], true, 512, JSON_THROW_ON_ERROR);
+	foreach ($adminViews as &$view)
+	{
+		if (in_array($view['adminview'], ['3dbb581b-619a-4fb0-a6f6-e4a136ea31e2', '6c6345a1-e3e4-4840-8918-831034e95b19'], true))
+		{
+			$view['edit_create_site_view'] = '1';
+		}
+	}
+	unset($view);
+	$json = json_encode($adminViews, JSON_THROW_ON_ERROR);
+	$update = $db->prepare("UPDATE `{$prefix}componentbuilder_component_admin_views` SET addadmin_views = ? WHERE id = ?");
+	$update->bind_param('si', $json, $adminLinks['id']);
+	$update->execute();
+
+	// Exercise a native modal in each repeated address row, including the blank row template.
+	$db->query("UPDATE `{$prefix}componentbuilder_field` SET xml = REPLACE(xml,
+		'1c8bc5a9-06ab-429f-99d7-0b48e6b2b118', '8d1b9d7e-77c1-43d9-bc97-0dd021bfe779')
+		WHERE guid = '71e5f1b0-7c81-4fbb-8a05-e3949212f2ed'");
+	if ($db->affected_rows !== 1)
+	{
+		throw new RuntimeException('Demo Addresses is missing its Country field.');
+	}
 	$db->commit();
 }
 catch (Throwable $e)

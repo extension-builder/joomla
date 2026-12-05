@@ -24,11 +24,11 @@ interface GetFormInterface
 	 *
 	 * @param   string  $nameSingleCode  The single view code name.
 	 * @param   string  $nameListCode    The list view code name.
+	 * @param   string|null  $siteFormBody  Common statements before the site-only preparation and final return.
 	 *
 	 * @return  string
 	 *
 	 * @since   6.1.7
 	 */
-	public function get($nameSingleCode, $nameListCode);
+	public function get($nameSingleCode, $nameListCode, ?string &$siteFormBody = null);
 }
-

@@ -298,6 +298,8 @@ then
 	COMPONENT_DENIED_TOKEN="$(php "${SUITE_DIR}/token.php" "${SITE}" jcbapicomponentdenied)"
 	JCB_DISPOSABLE_TEST=1 python3 "${SUITE_DIR}/api-access.py" "${BASE_URL}" "${JCB_API_ACCESS_RUNTIME}" \
 		"${TOKEN}" "${READER_TOKEN}" "${DENIED_TOKEN}" "${COMPONENT_DENIED_TOKEN}" | tee "${OUT_DIR}/api-access.log"
+	JCB_DISPOSABLE_TEST=1 python3 "${SUITE_DIR}/site-modal-select.py" "${BASE_URL}" \
+		"${API_USER}" jcbapidenied "${API_PASS}" | tee "${OUT_DIR}/site-modal-select.log"
 	if [[ "${JCB_API_ACCESS_RUNTIME}" != 6.1.2 ]]
 	then
 		JCB_DISPOSABLE_TEST=1 php "${SUITE_DIR}/check-api-permissions-save.php" "${SITE}"

@@ -207,11 +207,13 @@ class ViewBody implements ViewBodyInterface
 	 * @param   string  $nameSingleCode  The single code name of the view.
 	 * @param   string  $nameListCode    The list code name of the view.
 	 *
+	 * @param   bool    $sitePicker      Whether to use the protected site picker route.
+	 *
 	 * @return  string  The generated modal view body.
 	 *
 	 * @since   6.1.7
 	 */
-	public function getModal(string $nameSingleCode, string $nameListCode): string
+	public function getModal(string $nameSingleCode, string $nameListCode, bool $sitePicker = false): string
 	{
 		// set component name
 		$component = $this->config->component_code_name;
@@ -225,9 +227,16 @@ class ViewBody implements ViewBodyInterface
 		$this->event->trigger(
 			'jcb_ce_onSetModalViewsBodyTop', [&$body, &$nameSingleCode, &$nameListCode]
 		);
-		$body[] = "<form action=\"<?php echo Joomla__" . "_d4c76099_4c32_408a_8701_d0a724484dfd___Power::_('index.php?option=com_"
-			. $component . "&view=" . $nameListCode
-			. "&layout=modal&tmpl=component&titleKey=' . \$this->getModalTitleKey()); ?>\" method=\"post\" name=\"adminForm\" id=\"adminForm\">";
+		if ($sitePicker)
+		{
+			$body[] = '<form action="<?php echo $this->siteModalUrl(); ?>" method="post" name="adminForm" id="adminForm">';
+		}
+		else
+		{
+			$body[] = "<form action=\"<?php echo Joomla__" . "_d4c76099_4c32_408a_8701_d0a724484dfd___Power::_('index.php?option=com_"
+				. $component . "&view=" . $nameListCode
+				. "&layout=modal&tmpl=component&titleKey=' . \$this->getModalTitleKey()); ?>\" method=\"post\" name=\"adminForm\" id=\"adminForm\">";
+		}
 		$body[] = Indent::_(1)
 			. "<div id=\"j-main-container\">";
 		// Trigger Event: jcb_ce_onSetModalViewsFormTop
@@ -257,8 +266,9 @@ class ViewBody implements ViewBodyInterface
 			. "<input type=\"hidden\" name=\"boxchecked\" value=\"0\" />";
 		$body[] = Indent::_(1) . "</div>";
 		$body[] = "<?php endif; ?>";
+		$task = $sitePicker ? 'display.jcbModalSelect' : '';
 		$body[] = Indent::_(1)
-			. "<input type=\"hidden\" name=\"task\" value=\"\" />";
+			. "<input type=\"hidden\" name=\"task\" value=\"{$task}\" />";
 		$body[] = Indent::_(1) . "<?php echo Html::_('form.token'); ?>";
 		// Trigger Event: jcb_ce_onSetModalViewsFormBottom
 		$this->event->trigger(
@@ -400,4 +410,3 @@ class ViewBody implements ViewBodyInterface
 		return $lines;
 	}
 }
-

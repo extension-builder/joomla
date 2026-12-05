@@ -91,6 +91,14 @@ final class Loop
 	protected ViewPlaceholders $viewplaceholders;
 
 	/**
+	 * Packages site pickers after the complete admin view map is available.
+	 *
+	 * @var   SiteModalSelect
+	 * @since 6.3.0
+	 */
+	protected SiteModalSelect $siteModalSelect;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Config           $config               The Config Class.
@@ -101,6 +109,7 @@ final class Loop
 	 * @param Shared           $shared               The AdminViews Shared Class.
 	 * @param ListLink         $listlink             The AdminViews ListLink Class.
 	 * @param ViewPlaceholders $viewplaceholders     The View Placeholders Class.
+	 * @param SiteModalSelect  $siteModalSelect      The site picker compiler.
 	 *
 	 * @since 6.1.7
 	 */
@@ -111,7 +120,8 @@ final class Loop
 		ListView $listview,
 		Shared $shared,
 		ListLink $listlink,
-		ViewPlaceholders $viewplaceholders)
+		ViewPlaceholders $viewplaceholders,
+		SiteModalSelect $siteModalSelect)
 	{
 		$this->config = $config;
 		$this->component = $component;
@@ -121,6 +131,7 @@ final class Loop
 		$this->shared = $shared;
 		$this->listlink = $listlink;
 		$this->viewplaceholders = $viewplaceholders;
+		$this->siteModalSelect = $siteModalSelect;
 	}
 
 	/**
@@ -136,7 +147,8 @@ final class Loop
 		$viewarray            = [];
 		$site_edit_view_array = [];
 		// start dynamic build
-		foreach ($this->component->get('admin_views') as $view)
+		$views = $this->component->get('admin_views');
+		foreach ($views as $view)
 		{
 			// set the target
 			$this->config->build_target = 'admin';
@@ -190,8 +202,9 @@ final class Loop
 			);
 		}
 
+		$this->siteModalSelect->build($views, $site_edit_view_array);
+
 		// the two arrays the component-wide build reads back
 		return [$viewarray, $site_edit_view_array];
 	}
 }
-

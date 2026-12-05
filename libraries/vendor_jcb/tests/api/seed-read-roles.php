@@ -157,6 +157,13 @@ try
 
 	if ($accessSuite)
 	{
+		// This role may open a State create form and its Country field, but cannot open the target list.
+		$rules('root.1', ['core.login.site' => [$denied => 1]]);
+		foreach (['state.access', 'state.create', 'state.edit.country'] as $action)
+		{
+			$grants[$action] = [$denied => 1];
+		}
+		$grants['country.access'] = [$denied => 0];
 		$grants['core.api'] = [$reader => 1, $denied => 1, $noComponent => 0];
 		$grants['core.manage'] = [$reader => 0, $denied => 1, $noComponent => 1];
 		foreach (['qareport', 'qadetail'] as $view)

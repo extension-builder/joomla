@@ -155,9 +155,10 @@ jobs:
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
 
-      - name: Execute compiled footer and view assets in Chromium
+      - name: Execute compiled assets and site modal selections in Chromium
         if: matrix.php == '8.4'
-        run: node --test libraries/vendor_jcb/tests/javascript/footer-browser.cjs libraries/vendor_jcb/tests/javascript/view-assets-browser.cjs
+        working-directory: libraries/vendor_jcb/tests/javascript
+        run: node --test footer-browser.cjs view-assets-browser.cjs site-modal-select-browser.cjs
 
       - name: Run documented known-contract failures
         id: known-defects

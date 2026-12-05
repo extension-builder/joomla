@@ -37,10 +37,11 @@ interface ViewBodyInterface
 	 * @param   string  $nameSingleCode  The single code name of the view.
 	 * @param   string  $nameListCode    The list code name of the view.
 	 *
+	 * @param   bool    $sitePicker      Whether to use the protected site picker route.
+	 *
 	 * @return  string  The generated modal view body.
 	 *
 	 * @since   6.1.7
 	 */
-	public function getModal(string $nameSingleCode, string $nameListCode): string;
+	public function getModal(string $nameSingleCode, string $nameListCode, bool $sitePicker = false): string;
 }
-

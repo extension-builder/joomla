@@ -21,6 +21,7 @@ use VDM\Joomla\Componentbuilder\Compiler\Field\Groups;
 use VDM\Joomla\Componentbuilder\Compiler\Field\Attributes;
 use VDM\Joomla\Componentbuilder\Compiler\Field\Name;
 use VDM\Joomla\Componentbuilder\Compiler\Field\ModalSelect;
+use VDM\Joomla\Componentbuilder\Compiler\Field\SiteModalSelect as SiteModalFields;
 use VDM\Joomla\Componentbuilder\Compiler\Field\TypeName;
 use VDM\Joomla\Componentbuilder\Compiler\Field\UniqueName;
 use VDM\Joomla\Componentbuilder\Compiler\Field\Rule;
@@ -92,6 +93,9 @@ class Field implements ServiceProviderInterface
 
 		$container->alias(Name::class, 'Field.Name')
 			->share('Field.Name', [$this, 'getName'], true);
+
+		$container->alias(SiteModalFields::class, 'Field.SiteModalSelect')
+			->share('Field.SiteModalSelect', [$this, 'getSiteModalFields'], true);
 
 		$container->alias(ModalSelect::class, 'Field.ModalSelect')
 			->share('Field.ModalSelect', [$this, 'getModalSelect'], true);
@@ -258,6 +262,23 @@ class Field implements ServiceProviderInterface
 			$container->get('Placeholder'),
 			$container->get('Field.Unique.Name'),
 			$container->get('Compiler.Builder.Category.Other.Name')
+		);
+	}
+
+	/**
+	 * Resolve relationships in compiled form fields.
+	 *
+	 * @param   Container  $container  The DI container.
+	 *
+	 * @return  SiteModalFields
+	 * @since   6.3.0
+	 */
+	public function getSiteModalFields(Container $container): SiteModalFields
+	{
+		return new SiteModalFields(
+			$container->get('Compiler.Creator.Permission'),
+			$container->get('Compiler.Builder.Permission.Fields'),
+			\Joomla\CMS\Factory::getApplication()
 		);
 	}
 
@@ -635,4 +656,3 @@ class Field implements ServiceProviderInterface
 		return $container->get('J' . $this->targetVersion . '.Field.Input.Button');
 	}
 }
-

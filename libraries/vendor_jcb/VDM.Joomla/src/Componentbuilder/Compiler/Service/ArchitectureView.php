@@ -178,6 +178,7 @@ use VDM\Joomla\Componentbuilder\Compiler\Architecture\JoomlaThree\AdminViews\Fil
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\View\Placeholders as ViewPlaceholders;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\AdminViews\EditView as AdminViewsEditView;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\AdminViews\Loop as AdminViewsLoop;
+use VDM\Joomla\Componentbuilder\Compiler\Architecture\AdminViews\SiteModalSelect;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\AdminViews\ListView as AdminViewsListView;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\JoomlaSix\AdminViews\ListView as J6AdminViewsListView;
 use VDM\Joomla\Componentbuilder\Compiler\Architecture\AdminViews\Shared as AdminViewsShared;
@@ -571,6 +572,9 @@ class ArchitectureView implements ServiceProviderInterface
 
 		$container->alias(AdminViewsShared::class, 'Architecture.AdminViews.Shared')
 			->share('Architecture.AdminViews.Shared', [$this, 'getAdminViewsShared'], true);
+
+		$container->alias(SiteModalSelect::class, 'Architecture.AdminViews.SiteModalSelect')
+			->share('Architecture.AdminViews.SiteModalSelect', [$this, 'getSiteModalSelect'], true);
 
 		$container->alias(AdminViewsLoop::class, 'Architecture.AdminViews.Loop')
 			->share('Architecture.AdminViews.Loop', [$this, 'getAdminViewsLoop'], true);
@@ -2772,6 +2776,28 @@ class ArchitectureView implements ServiceProviderInterface
 	}
 
 	/**
+	 * Package the site's modal-select dependencies.
+	 *
+	 * @param   Container  $container  The DI container.
+	 *
+	 * @return  SiteModalSelect
+	 * @since   6.3.0
+	 */
+	public function getSiteModalSelect(Container $container): SiteModalSelect
+	{
+		return new SiteModalSelect(
+			$container->get('Config'),
+			$container->get('Field.SiteModalSelect'),
+			$container->get('Compiler.Builder.Content.One'),
+			$container->get('Compiler.Builder.Content.Multi'),
+			$container->get('Utilities.Structure'),
+			$container->get('Architecture.AdminViews.ViewBody'),
+			$container->get('Architecture.View.Placeholders'),
+			$container->get('Architecture.AdminViews.ListLink')
+		);
+	}
+
+	/**
 	 * Get The AdminViews Loop Class.
 	 *
 	 * @param   Container  $container  The DI container.
@@ -2789,7 +2815,8 @@ class ArchitectureView implements ServiceProviderInterface
 			$container->get('Architecture.AdminViews.ListView'),
 			$container->get('Architecture.AdminViews.Shared'),
 			$container->get('Architecture.AdminViews.ListLink'),
-			$container->get('Architecture.View.Placeholders')
+			$container->get('Architecture.View.Placeholders'),
+			$container->get('Architecture.AdminViews.SiteModalSelect')
 		);
 	}
 
@@ -4640,4 +4667,3 @@ class ArchitectureView implements ServiceProviderInterface
 		return new J6AdminViewFadeInEffect($container->get('Config'));
 	}
 }
-

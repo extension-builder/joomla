@@ -238,6 +238,28 @@ final class VersionedViewBodyRendererTest extends ArchitectureTestCase
 	}
 
 	/**
+	 * The frontend picker keeps the native list hooks and partials, including on filter POST.
+	 *
+	 * @return  void
+	 * @since   6.3.0
+	 */
+	public function testSiteModalKeepsHooksAndSubmitsToItsProtectedTask(): void
+	{
+		$seen = [];
+		$subject = $this->viewBody('JoomlaFive', null, null, $this->recordingEvent($seen));
+		$site = $subject->getModal('country', 'countries', true);
+		$this->assertStringContainsString('action="<?php echo $this->siteModalUrl(); ?>"', $site);
+		$this->assertStringContainsString('name="task" value="display.jcbModalSelect"', $site);
+		$this->assertStringNotContainsString('view=countries', $site);
+		$this->assertStringContainsString("\$this->loadTemplate('body')", $site);
+		$this->assertSame([
+			'jcb_ce_onSetModalViewsBodyTop', 'jcb_ce_onSetModalViewsFormTop',
+			'jcb_ce_onSetModalViewsFormBottom', 'jcb_ce_onSetDefaultViewsBodyBottom',
+		], $seen);
+		$this->assertStringContainsString('view=countries&layout=modal', $subject->getModal('country', 'countries'));
+	}
+
+	/**
 	 * The modal body closes on the default-views bottom event.
 	 *
 	 * The trailing event name does not match its modal siblings. That is the
