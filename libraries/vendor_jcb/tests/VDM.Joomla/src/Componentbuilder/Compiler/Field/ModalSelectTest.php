@@ -30,7 +30,7 @@ use VDM\Tests\Support\CompilerDomainTestCase;
 final class ModalSelectTest extends CompilerDomainTestCase
 {
 	/**
-	 * The native XML contains only effective browser options for the current placement.
+	 * Filter mappings survive every placement while uniqueness remains repeatable-only.
 	 *
 	 * @return  void
 	 * @since   6.3.0
@@ -42,7 +42,7 @@ final class ModalSelectTest extends CompilerDomainTestCase
 			'name' => 'student',
 			'urlSelect' => 'index.php?option=com_###component###&amp;view=students&amp;titleKey=guid',
 			'unique_in_subform' => 'true',
-			'modal_filters' => ' campus_id = form.campus , class_id = parent.class_id ',
+			'modal_filters' => ' campus_id = form.campus , class_id = parent.class_id , division_id = row.division ',
 			'cascade_filters' => 'programme_id = row.programme',
 			'modal_filter_visibility' => 'hide_preset'
 		];
@@ -51,7 +51,7 @@ final class ModalSelectTest extends CompilerDomainTestCase
 		$this->assertSame('student', $row['data-jcb-field']);
 		$this->assertSame('guid', $row['data-jcb-key']);
 		$this->assertSame('true', $row['data-jcb-unique-in-subform']);
-		$this->assertSame('campus_id=form.campus,class_id=parent.class_id', $row['data-jcb-modal-filters']);
+		$this->assertSame('campus_id=form.campus,class_id=parent.class_id,division_id=row.division', $row['data-jcb-modal-filters']);
 		$this->assertSame('programme_id=row.programme', $row['data-jcb-cascade-filters']);
 		$this->assertSame('hide_preset', $row['data-jcb-modal-filter-visibility']);
 		$this->assertArrayNotHasKey('unique_in_subform', $row);
@@ -59,8 +59,9 @@ final class ModalSelectTest extends CompilerDomainTestCase
 
 		$subject->prepare($configured, false);
 		$this->assertArrayNotHasKey('data-jcb-unique-in-subform', $configured);
-		$this->assertArrayNotHasKey('data-jcb-cascade-filters', $configured);
-		$this->assertSame('campus_id=form.campus', $configured['data-jcb-modal-filters']);
+		$this->assertSame($row['data-jcb-cascade-filters'], $configured['data-jcb-cascade-filters']);
+		$this->assertSame($row['data-jcb-modal-filters'], $configured['data-jcb-modal-filters']);
+		$this->assertSame('slot-2', $configured['data-jcb-source-levels']);
 
 		$defaults = ['name' => 'student', 'unique_in_subform' => 'false', 'modal_filter_visibility' => 'show'];
 		$subject->prepare($defaults, true);

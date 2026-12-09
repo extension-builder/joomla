@@ -70,6 +70,64 @@ XML;
 	}
 
 	/**
+	 * A row mapping also resolves siblings in a standalone form and its named groups.
+	 *
+	 * @return  void
+	 *
+	 * @since   6.3.0
+	 */
+	public function testNonRepeatingRowScopesResolveTheNearestSourceAndItsExactGroup(): void
+	{
+		$form = <<<'XML'
+<fieldset>
+	<field type="text" name="country"/>
+	<field type="text" name="language"/>
+	<field type="ModalSelect" name="state" data-jcb-field="state" data-jcb-key="id" data-jcb-source-levels="slot-1"
+		urlSelect="index.php?option=com_school&amp;view=states" data-jcb-cascade-filters="country=row.country"/>
+	<fields name="address">
+		<field type="list" name="country" multiple="true"/>
+		<field type="text" name="state"/>
+		<field type="subform" name="location"><form>
+			<field type="text" name="district"/>
+			<field type="ModalSelect" name="city" data-jcb-field="city" data-jcb-key="id" data-jcb-source-levels="slot-2"
+				urlSelect="index.php?option=com_school&amp;view=cities"
+				data-jcb-modal-filters="district=row.district,country=row.country,language=row.language,home_country=form.country"
+				data-jcb-cascade-filters="state=row.state"/>
+		</form></field>
+	</fields>
+</fieldset>
+XML;
+		$registry = new ModalSelect();
+		$xml = $registry->validateForm('address', $form, 'school');
+		$this->assertSame(str_replace(
+			[' data-jcb-source-levels="slot-1"', ' data-jcb-source-levels="slot-2"'],
+			['', ' data-jcb-source-levels="country:1,language:2,state:1"'],
+			$form
+		), $xml);
+		$this->assertTrue($registry->get('forms.address'));
+		$this->assertSame(['country' => 'country'], $registry->get('targets.states.filters'));
+		$this->assertSame(['country' => 'country'], $registry->get('targets.cities.multiple'));
+	}
+
+	/**
+	 * A parent mapping requires an enclosing repeatable row even on a standalone form.
+	 *
+	 * @return  void
+	 *
+	 * @since   6.3.0
+	 */
+	public function testParentScopeCannotBorrowAStandaloneSibling(): void
+	{
+		$form = '<field type="text" name="country"/>'
+			. '<field type="ModalSelect" name="state" data-jcb-field="state" data-jcb-key="id"'
+			. ' data-jcb-cascade-filters="country=parent.country"/>';
+		$registry = new ModalSelect();
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage("expected one source for 'parent.country', found 0");
+		$registry->validateForm('address', $form, 'school');
+	}
+
+	/**
 	 * Nonrepeatable groups keep their precise name prefixes inside each repeatable scope.
 	 *
 	 * @return  void
