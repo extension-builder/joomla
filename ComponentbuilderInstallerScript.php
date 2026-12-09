@@ -5017,7 +5017,7 @@ class Com_ComponentbuilderInstallerScript implements InstallerScriptInterface
 	}
 
 	/**
-	 * Add missing optional settings to the bundled ModalSelect definition on upgrade.
+	 * Update the bundled ModalSelect property settings on upgrade.
 	 * Field type imports and local edits may have changed the property keys or order.
 	 */
 	protected function updateModalSelectProperties(): void
@@ -5038,25 +5038,45 @@ class Com_ComponentbuilderInstallerScript implements InstallerScriptInterface
 		$defaults = [
 			'unique_in_subform' => [
 				'false',
+				'Set true to hide choices already picked in other rows of this repeatable subform.',
 				'Set true to exclude selections made in other rows of the same repeatable subform.',
 			],
 			'modal_filters' => [
 				'',
+				'Preset list filters with comma-separated mappings like country=row.country. Use row for the current row or group, parent for the enclosing row, or form for the root.',
 				'Preset existing list filters from the edit form. Use comma-separated mappings such as country_id=row.country, campus_id=form.campus. Sources can use row, parent or form.',
 			],
 			'cascade_filters' => [
 				'',
+				'Use the same mappings as modal_filters. Fill in each source before opening the picker. Changing a source clears the selection.',
 				'Require source values before opening this picker and clear its selection when a source changes. Map existing list filters as in modal_filters, for example country_id=row.country.',
 			],
 			'modal_filter_visibility' => [
 				'show',
+				'Cascading filter controls stay hidden. Use show for other filters, hide_preset to hide presets too, or hide_all to hide all filters.',
 				'Use show to display the filter controls, hide_preset to hide preset filter controls, or hide_all to hide the filter controls in the modal list.',
 			],
 		];
-		$names = array_column((array) $properties, 'name');
-		$missing = array_diff_key($defaults, array_flip(array_filter($names, 'is_string')));
+		$missing = $defaults;
+		$changed = false;
+		foreach ($properties as $property)
+		{
+			$name = $property->name ?? null;
+			if (!is_string($name) || !isset($defaults[$name]))
+			{
+				continue;
+			}
 
-		if (!$missing)
+			unset($missing[$name]);
+			[, $description, $previousDescription] = $defaults[$name];
+			if (($property->description ?? null) === $previousDescription)
+			{
+				$property->description = $description;
+				$changed = true;
+			}
+		}
+
+		if (!$changed && !$missing)
 		{
 			return;
 		}
