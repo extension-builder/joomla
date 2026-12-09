@@ -141,15 +141,9 @@ final class ModalSelect
 					throw new \InvalidArgumentException("ModalSelect {$field}: target filter '{$target}' is mapped more than once.");
 				}
 				$targets[$target] = true;
-				if ($repeatable || $scope === 'form')
-				{
-					$bindings[] = "{$target}={$scope}.{$source}";
-				}
+				$bindings[] = "{$target}={$scope}.{$source}";
 			}
-			if ($bindings !== [])
-			{
-				$browser['data-jcb-' . str_replace('_', '-', $option)] = implode(',', $bindings);
-			}
+			$browser['data-jcb-' . str_replace('_', '-', $option)] = implode(',', $bindings);
 		}
 		if ($browser !== [])
 		{

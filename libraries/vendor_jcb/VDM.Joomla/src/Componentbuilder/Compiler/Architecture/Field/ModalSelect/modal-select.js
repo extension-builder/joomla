@@ -53,15 +53,30 @@
 		state.notice.hidden = !text;
 	}
 
-	function rowContext(node) {
-		const owner = node?.closest('joomla-field-subform');
-		const selector = owner?.getAttribute('repeatable-element');
-		const row = selector && node.closest(selector);
-		return row && row.closest('joomla-field-subform') === owner ? { owner, row } : null;
+	function rowContext(node, name) {
+		while (node) {
+			const owner = node.closest('joomla-field-subform');
+			if (!owner) break;
+			const selector = owner.getAttribute('repeatable-element');
+			const row = selector && node.closest(selector);
+			const context = { owner, row };
+			// Joomla's repeatable layouts can render single-valued forms with the
+			// same wrapper, but only a repeated row adds its group to the control name.
+			if (row && row.closest('joomla-field-subform') === owner && name.startsWith(rowPrefix(context) + '[')
+				&& owner.querySelector(':scope > .subform-repeatable-template-section')) return context;
+			node = owner.parentElement;
+		}
+		return null;
 	}
 
 	function rowPrefix({ owner, row }) {
 		return owner.getAttribute('name') + '[' + row.dataset.group + ']';
+	}
+
+	function parentPrefix(name) {
+		const fieldName = name.replace(/\[\]$/, '');
+		const bracket = fieldName.lastIndexOf('[');
+		return bracket === -1 ? '' : fieldName.slice(0, bracket);
 	}
 
 	function mappings(field) {
@@ -87,29 +102,34 @@
 	}
 
 	function controls(state, binding) {
-		let context = rowContext(state.field);
+		const inputName = state.input.name;
+		let context = rowContext(state.field, inputName);
 		let container = state.form;
 		let owner = null;
-		const inputName = state.input.name;
-		let prefix = state.field.dataset.jcbFormControl ?? (inputName.includes('[') ? inputName.split('[')[0] : '');
+		const formControl = state.field.dataset.jcbFormControl;
+		let prefix = formControl ?? (inputName.includes('[') ? inputName.split('[')[0] : '');
 		let boundary = prefix;
 		if (binding.scope !== 'form') {
 			const sourceName = binding.scope === 'parent' ? context?.owner.getAttribute('name') : inputName;
-			if (binding.scope === 'parent') context = rowContext(context?.owner.parentElement);
-			if (!context) return [];
-			({ owner, row: container } = context);
-			boundary = rowPrefix(context);
-			prefix = sourceName.replace(/\[\]$/, '').replace(/\[[^\]]+\]$/, '');
-			if (prefix !== boundary && !prefix.startsWith(boundary + '[')) return [];
+			if (binding.scope === 'parent') {
+				context = rowContext(context?.owner.parentElement, inputName);
+				if (!context) return [];
+			}
+			if (context) {
+				({ owner, row: container } = context);
+				boundary = rowPrefix(context);
+			} else {
+				boundary = formControl ?? '';
+			}
+			prefix = parentPrefix(sourceName);
+			if (boundary && prefix !== boundary && !prefix.startsWith(boundary + '[')) return [];
 		}
 		// The compiler resolves the lexical source definition. Ascend exactly its
 		// number of static groups; a missing restricted source cannot fall back
 		// to a different person's same-named field in an enclosing group.
 		for (let level = 0; level < binding.level; level++) {
 			if (prefix === boundary) return [];
-			const parent = prefix.replace(/\[[^\]]+\]$/, '');
-			if (parent === prefix) return [];
-			prefix = parent;
+			prefix = parentPrefix(prefix);
 		}
 		// form.elements also contains controls associated through HTML's form attribute.
 		// namedItem returns either one control or a RadioNodeList of same-name controls.
@@ -122,9 +142,9 @@
 		const candidates = owner ? container.querySelectorAll('[name="' + escaped + '"],[name="' + escaped + '[]"]')
 			: [...named(name), ...named(name + '[]')];
 		const elements = Array.from(candidates)
-			.filter(el => el.form === state.form && el.closest('joomla-field-subform') === owner
-				&& (el.name === name || el.name === name + '[]')
-				&& el.matches('input,textarea,select') && !el.matches('.js-input-title'));
+			.filter(el => el.form === state.form && (el.name === name || el.name === name + '[]')
+				&& el.matches('input,textarea,select') && !el.matches('.js-input-title')
+				&& (rowContext(el, el.name)?.owner ?? null) === owner);
 		if (elements.length === 1 || elements.every(el => el.type === 'radio') || elements.every(el => el.type === 'checkbox')) return elements;
 		return [];
 	}
@@ -287,17 +307,16 @@
 
 	function exclusions(state) {
 		if (state.field.dataset.jcbUniqueInSubform !== 'true') return [];
-		const context = rowContext(state.field);
+		const context = rowContext(state.field, state.input.name);
 		if (!context) return [];
 		const prefix = rowPrefix(context);
-		if (!state.input.name.startsWith(prefix + '[')) throw new PickerError(unavailable(state.input.name));
 		const suffix = state.input.name.slice(prefix.length);
 		const ids = new Set();
 		for (const row of context.owner.getRows()) {
 			if (row === context.row) continue;
 			const name = rowPrefix({ owner: context.owner, row }) + suffix;
 			const el = row.querySelector('.js-input-value[name="' + CSS.escape(name) + '"]');
-			if (el?.closest('joomla-field-subform') === context.owner && el.value !== '') ids.add(el.value);
+			if (el?.value && rowContext(el, name)?.owner === context.owner) ids.add(el.value);
 		}
 		return [...ids];
 	}

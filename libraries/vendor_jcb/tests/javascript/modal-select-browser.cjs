@@ -32,11 +32,12 @@ function field(prefix, slot, value, title, attributes) {
 		</div>`;
 }
 
+const stateBindings = 'data-jcb-cascade-filters="country_id=row.country,campus_id=parent.campus" data-jcb-modal-filters="programme=form.programme"';
+
 function addressRow(prefix, index, populated) {
 	const name = prefix + '[addresses' + index + ']';
 	const country = field(name, 'country', populated ? '1' : '', populated ? 'Namibia' : '', '');
-	const state = field(name, 'state', populated ? '2' : '', populated ? 'Khomas' : '',
-		'data-jcb-cascade-filters="country_id=row.country,campus_id=parent.campus" data-jcb-modal-filters="programme=form.programme"');
+	const state = field(name, 'state', populated ? '2' : '', populated ? 'Khomas' : '', stateBindings);
 	const city = field(name, 'city', populated ? '3' : '', populated ? 'Windhoek' : '',
 		'data-jcb-cascade-filters="state_id=row.state" data-jcb-modal-filters="programme=form.programme" data-jcb-unique-in-subform="true" data-jcb-modal-filter-visibility="hide_preset"');
 	return `<tr class="group" data-base-name="addresses" data-group="addresses${index}"><td>${country}${state}${city}</td></tr>`;
@@ -54,14 +55,15 @@ function parentRow(index) {
 		</joomla-field-subform></div>`;
 }
 
+const repeatableGroups = `<joomla-field-subform id="groups" ${attrs} name="entry[groups]">${parentRow(0)}${parentRow(1)}
+<template class="subform-repeatable-template-section">${parentRow('X')}</template></joomla-field-subform>`;
 const html = `<!doctype html><html><head>
 <script>window.Joomla={getOptions:()=>'fixture_token',Text:{_:(_,fallback)=>fallback}}</script>
 <script type="importmap">{"imports":{"joomla.dialog":"/dialog.js"}}</script>
 <script type="module" src="/subform.js"></script><script type="module" src="/field.js"></script>
 <script defer src="/features.js"></script>
 </head><body><form><select multiple name="entry[programme][]"><option selected>0</option><option selected>A, B &amp; C</option></select>
-<joomla-field-subform id="groups" ${attrs} name="entry[groups]">${parentRow(0)}${parentRow(1)}
-<template class="subform-repeatable-template-section">${parentRow('X')}</template></joomla-field-subform>
+${repeatableGroups}
 ${field('entry', 'standalone', '', '', 'data-jcb-modal-filters="programme=form.programme" data-jcb-unique-in-subform="true"')}
 </form><form><input name="entry[programme]" value="Other form"></form></body></html>`;
 
@@ -89,6 +91,7 @@ async function fixture(markup = html, acceptStorage = true) {
 	await page.goto('http://school.test/');
 	await page.evaluate(() => {
 		const groups = document.querySelector('#groups');
+		if (!groups) return;
 		const rows = groups.getRows().map(row => row.querySelector('joomla-field-subform'));
 		rows[0].getRows()[0].dataset.test = 'saved';
 		rows[1].getRows()[0].dataset.test = 'other';
@@ -163,6 +166,71 @@ test('native nested pickers resolve live bindings, gate and clear dependent fiel
 	} finally { await page.close(); }
 });
 
+test('standalone pickers use configured row filters and clear dependents only in their form', async () => {
+	const markup = html.replace('</form><form>', `
+		<div data-test="address">
+			${field('entry', 'country', '', '', '')}
+			${field('entry', 'state', '', '', 'data-jcb-cascade-filters="country_id=row.country"')}
+			${field('entry', 'city', '', '', 'data-jcb-cascade-filters="state_id=row.state" data-jcb-modal-filters="programme=row.programme"')}
+		</div></form><form><input name="entry[country]" value="other-form-country">`);
+	const { page, errors } = await fixture(markup);
+	try {
+		const state = slot(page, 'address', 'state');
+		const city = slot(page, 'address', 'city');
+		assert.equal(await state.getByRole('button').isDisabled(), true);
+		assert.match(await state.locator('[aria-live]').innerText(), /First select country/);
+		assert.equal(await city.getByRole('button').isDisabled(), true);
+		await open(page, 'address', 'country'); await finish(page, '1', 'Namibia');
+		assert.deepEqual(context(await open(page, 'address', 'state')).cascade, { country_id: '1' });
+		await finish(page, '2', 'Khomas');
+		const selection = context(await open(page, 'address', 'city'));
+		assert.deepEqual(selection.cascade, { state_id: '2' });
+		assert.deepEqual(selection.presets.programme, ['0', 'A, B & C']);
+		assert.deepEqual(selection.exclude, []);
+		await finish(page, '3', 'Windhoek');
+		await open(page, 'address', 'country'); await finish(page, '5', 'South Africa');
+		for (const dependent of [state, city]) {
+			assert.equal(await dependent.locator('.js-input-value').inputValue(), '');
+			assert.equal(await dependent.locator('.js-input-title').inputValue(), '');
+		}
+		assert.equal(await city.getByRole('button').isDisabled(), true);
+		assert.deepEqual(context(await open(page, 'address', 'state')).cascade, { country_id: '5' });
+		await finish(page);
+		assert.equal(await slot(page, 'saved', 'city').locator('.js-input-value').inputValue(), '3');
+		assert.deepEqual(errors, []);
+	} finally { await page.close(); }
+});
+
+test('standalone row bindings follow the compiled group levels', async () => {
+	const binding = 'data-jcb-cascade-filters="state_id=row.state"';
+	const markup = html.replace(repeatableGroups, '').replace('<script type="module" src="/subform.js"></script>', '')
+		.replace('</form><form>', `
+		<input name="entry[state]" value="form-state">
+		<joomla-field-subform class="subform-repeatable" name="entry[address]" repeatable-element=".subform-repeatable-group">
+			<div class="subform-repeatable-group" data-group="address0" data-test="address">
+				<input name="entry[address][state]" value="address-state">
+				${field('entry[address]', 'city', '', '', binding)}
+			</div>
+		</joomla-field-subform>
+		<div class="subform-wrapper" data-test="office">
+			${field('entry[office][details]', 'city', '', '', binding + ' data-jcb-source-levels="state_id:2"')}
+		</div></form><form>`);
+	const { page, errors } = await fixture(markup);
+	try {
+		assert.equal(await slot(page, 'address', 'city').getByRole('button').isEnabled(), true);
+		assert.deepEqual(context(await open(page, 'address', 'city')).cascade, { state_id: 'address-state' });
+		await finish(page);
+		assert.deepEqual(context(await open(page, 'office', 'city')).cascade, { state_id: 'form-state' });
+		await finish(page);
+		await page.locator('input[name="entry[address][state]"]').evaluate(el => el.remove());
+		const city = slot(page, 'address', 'city');
+		await city.getByRole('button').click();
+		assert.equal(await page.locator('joomla-dialog').count(), 0);
+		assert.match(await city.locator('[aria-live]').innerText(), /row\.state/);
+		assert.deepEqual(errors, []);
+	} finally { await page.close(); }
+});
+
 test('oversized GUID exclusions POST once and resume the native modal with a short handle', async () => {
 	const { page, posts, errors } = await fixture();
 	try {
@@ -204,14 +272,19 @@ test('missing and circular bindings gate the actions while retaining saved keys'
 });
 
 test('row and parent bindings traverse single-valued groups without crossing into cousin groups', async () => {
+	const prefix = 'entry[groups][groups0][geography][addresses][addresses0][details]';
+	const state = field(prefix, 'state', '2', 'Khomas', stateBindings);
 	const markup = html
 		.replace(/(\[groups[0-9X]+\])\[addresses\]/g, '$1[geography][addresses]')
 		.replace(/(\[addresses[0-9X]+\])\[state\]/g, '$1[details][state]')
 		.replace('name="entry[groups][groups0][campus]"',
 			'name="entry[groups][groups0][geography][campus]"')
-		.replace('<tbody class="rows"><tr class="group" data-base-name="addresses" data-group="addresses0"><td>',
-			'<tbody class="rows"><tr class="group" data-base-name="addresses" data-group="addresses0"><td>'
-			+ '<input name="entry[groups][groups0][geography][addresses][addresses0][details][country]" value="local">')
+		// The enclosing repeatable row registers Joomla's web component. Give
+		// the static wrapper a template so the core constructor can upgrade it.
+		.replace(state, `<joomla-field-subform ${attrs} name="${prefix}">
+			<div class="group" data-group="details0"><input name="${prefix}[country]" value="local">${state}</div>
+			<template class="subform-repeatable-template-section"><div></div></template>
+		</joomla-field-subform>`)
 		.replace('</body>', `<script>
 			for (const field of document.querySelectorAll('[data-slot="state"]')) {
 				const inner = field.querySelector('.js-input-value').name.includes('[groups0]');

@@ -33,7 +33,7 @@ final class ModalSelect extends Registry implements Registryinterface
 	 * @param   string  $fieldset   Generated fieldsets, including nested subform definitions.
 	 * @param   string  $component  Component code name without the com_ prefix.
 	 *
-	 * @return  string  The fieldsets with exact source locations for nested pickers.
+	 * @return  string  The fieldsets with exact source locations for the pickers.
 	 * @throws  InvalidArgumentException  When the form or a mapped dependency is invalid.
 	 * @since   6.3.0
 	 */
@@ -157,7 +157,7 @@ final class ModalSelect extends Registry implements Registryinterface
 
 	/**
 	 * Group names contribute to the submitted control name; fieldset names do not.
-	 * Within a row, try adjacent fields before walking out through single-valued groups.
+	 * Resolve row sources from the nearest named group up to the owning row or form.
 	 *
 	 * @param   DOMElement  $field  The compiled Joomla field.
 	 *
@@ -188,6 +188,11 @@ final class ModalSelect extends Registry implements Registryinterface
 			}
 			$scopes['row'] = $groups;
 			$groups = [];
+		}
+
+		if ($scopes['row'] === [])
+		{
+			$scopes['row'] = [...$groups, 'form'];
 		}
 
 		return $scopes;
