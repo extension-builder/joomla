@@ -286,8 +286,6 @@
 		for (const state of queue) {
 			if (seen.has(state) || state.cyclic || !state.field.isConnected) continue;
 			seen.add(state);
-			for (const binding of state.bindings) binding.previous = JSON.stringify(read(binding.elements));
-			gate(state);
 			// Joomla omits all editing buttons for a readonly or ACL-disabled picker.
 			if (!state.field.querySelector('[data-button-action]')) continue;
 			const title = state.field.querySelector('.js-input-title');
@@ -302,6 +300,12 @@
 				}
 			}
 			for (const child of subscribers.get(state.input) || []) queue.push(child);
+		}
+		// A picker can depend on both the changed field and a sibling cleared later in the queue.
+		// Snapshot and gate only after all affected inputs have their final values.
+		for (const state of seen) {
+			for (const binding of state.bindings) binding.previous = JSON.stringify(read(binding.elements));
+			gate(state);
 		}
 	}
 

@@ -201,6 +201,34 @@ test('standalone pickers use configured row filters and clear dependents only in
 	} finally { await page.close(); }
 });
 
+test('a picker preceding its other prerequisite waits for the entire cascade to clear', async () => {
+	const cityField = field('entry', 'city', '3', 'Windhoek', 'data-jcb-cascade-filters="country_id=row.country,state_id=row.state"')
+		.replace('</div>', '<button type="button" data-button-action="create">Create city</button></div>');
+	const markup = html.replace(repeatableGroups, `<div data-test="address">
+		${field('entry', 'country', '1', 'Namibia', '')}
+		${cityField}
+		${field('entry', 'state', '2', 'Khomas', 'data-jcb-cascade-filters="country_id=row.country"')}
+	</div>`);
+	const { page, errors } = await fixture(markup);
+	try {
+		const city = slot(page, 'address', 'city');
+		const select = city.getByRole('button', { name: 'Select city' });
+		const create = city.getByRole('button', { name: 'Create city' });
+		await open(page, 'address', 'country'); await finish(page, '5', 'South Africa');
+		assert.equal(await slot(page, 'address', 'state').locator('.js-input-value').inputValue(), '');
+		assert.equal(await city.locator('.js-input-value').inputValue(), '');
+		assert.equal(await select.isDisabled(), true);
+		assert.equal(await create.isDisabled(), true);
+		assert.match(await city.locator('[aria-live]').innerText(), /First select state/);
+		await open(page, 'address', 'state'); await finish(page, '6', 'Western Cape');
+		assert.equal(await select.isEnabled(), true);
+		assert.equal(await create.isEnabled(), true);
+		assert.deepEqual(context(await open(page, 'address', 'city')).cascade, { country_id: '5', state_id: '6' });
+		await finish(page);
+		assert.deepEqual(errors, []);
+	} finally { await page.close(); }
+});
+
 test('standalone row bindings follow the compiled group levels', async () => {
 	const binding = 'data-jcb-cascade-filters="state_id=row.state"';
 	const markup = html.replace(repeatableGroups, '').replace('<script type="module" src="/subform.js"></script>', '')
