@@ -109,30 +109,65 @@ try
 	$update->bind_param('si', $json, $adminLinks['id']);
 	$update->execute();
 
-	// Exercise a native modal in each repeated address row, including the blank row template.
-	$db->query("UPDATE `{$prefix}componentbuilder_field` SET xml = REPLACE(REPLACE(xml,
-		'1c8bc5a9-06ab-429f-99d7-0b48e6b2b118', '8d1b9d7e-77c1-43d9-bc97-0dd021bfe779'),
-		'e80df9fc-5f50-468d-888c-e19cd96c3db1', '1e666136-800a-486d-a8e8-13a054b7acde')
-		WHERE guid = '71e5f1b0-7c81-4fbb-8a05-e3949212f2ed'");
-	if ($db->affected_rows !== 1)
+	// City uses the shared State picker without a Country field. Give Addresses its
+	// own pickers so the row.country prerequisite applies only inside the subform.
+	$pickers = [
+		'country' => ['8d1b9d7e-77c1-43d9-bc97-0dd021bfe779', '43a60cda-23e3-49c6-b86d-203092f7f3d5'],
+		'state' => ['1e666136-800a-486d-a8e8-13a054b7acde', 'a349764c-21c3-4007-8cf9-3eebe5bd1107'],
+	];
+	$source = $db->prepare("SELECT * FROM `{$prefix}componentbuilder_field` WHERE guid = ? AND published = 1");
+	foreach ($pickers as $name => [$sourceGuid, $addressGuid])
 	{
-		throw new RuntimeException('Demo Addresses is missing its Country field.');
-	}
-	$fields = $db->query("SELECT guid, xml FROM `{$prefix}componentbuilder_field`
-		WHERE guid IN ('8d1b9d7e-77c1-43d9-bc97-0dd021bfe779', '1e666136-800a-486d-a8e8-13a054b7acde') FOR UPDATE");
-	$update = $db->prepare("UPDATE `{$prefix}componentbuilder_field` SET xml = ? WHERE guid = ?");
-	foreach ($fields as $field)
-	{
+		$source->execute([$sourceGuid]);
+		$field = $source->get_result()->fetch_assoc();
+		if (!$field)
+		{
+			throw new RuntimeException("Demo is missing its {$name} picker.");
+		}
+
 		$xml = simplexml_load_string(json_decode($field['xml'], true, 512, JSON_THROW_ON_ERROR));
+		if ($xml === false || (string) $xml['name'] !== $name || (string) $xml['type'] !== 'ModalSelect')
+		{
+			throw new RuntimeException("Unexpected Demo {$name} picker definition.");
+		}
 		$xml['unique_in_subform'] = 'true';
-		if ($field['guid'] === '1e666136-800a-486d-a8e8-13a054b7acde')
+		if ($name === 'state')
 		{
 			$xml['cascade_filters'] = 'country=row.country';
 			$xml['modal_filter_visibility'] = 'hide_preset';
 		}
-		$json = json_encode(dom_import_simplexml($xml)->ownerDocument->saveXML(dom_import_simplexml($xml)), JSON_THROW_ON_ERROR);
-		$update->bind_param('ss', $json, $field['guid']);
-		$update->execute();
+
+		unset($field['id']);
+		$field['guid'] = $addressGuid;
+		$field['asset_id'] = 0;
+		$field['name'] = 'API Addresses ' . $field['name'];
+		$element = dom_import_simplexml($xml);
+		$field['xml'] = json_encode($element->ownerDocument->saveXML($element), JSON_THROW_ON_ERROR);
+		$columns = array_keys($field);
+		foreach ($columns as $column)
+		{
+			if (!preg_match('/^[A-Za-z0-9_]+$/D', $column))
+			{
+				throw new RuntimeException('Unexpected native field column name.');
+			}
+		}
+		$insert = $db->prepare(
+			"INSERT INTO `{$prefix}componentbuilder_field` (`" . implode('`, `', $columns) . '`)'
+			. ' VALUES (' . implode(', ', array_fill(0, count($columns), '?')) . ')'
+		);
+		$insert->execute(array_values($field));
+	}
+
+	$update = $db->prepare("UPDATE `{$prefix}componentbuilder_field` SET xml = REPLACE(REPLACE(xml,
+		'1c8bc5a9-06ab-429f-99d7-0b48e6b2b118', ?),
+		'e80df9fc-5f50-468d-888c-e19cd96c3db1', ?)
+		WHERE guid = '71e5f1b0-7c81-4fbb-8a05-e3949212f2ed' AND published = 1
+		AND xml LIKE '%1c8bc5a9-06ab-429f-99d7-0b48e6b2b118%'
+		AND xml LIKE '%e80df9fc-5f50-468d-888c-e19cd96c3db1%'");
+	$update->execute([$pickers['country'][1], $pickers['state'][1]]);
+	if ($update->affected_rows !== 1)
+	{
+		throw new RuntimeException('Demo Addresses must contain both Country and State.');
 	}
 	$db->commit();
 }
