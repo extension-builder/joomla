@@ -157,6 +157,18 @@ try
 
 	if ($accessSuite)
 	{
+		// Both roles may open State's create form. Only the reader may select a public Country.
+		$pickerReader = $group('JCB Picker Reader');
+		$pickerDenied = $group('JCB Picker Denied');
+		$rules('root.1', ['core.login.site' => [$pickerReader => 1, $pickerDenied => 1]]);
+		foreach (['state.access', 'state.create', 'state.edit.country'] as $action)
+		{
+			$grants[$action] = [$pickerReader => 1, $pickerDenied => 1];
+		}
+		$grants['country.access'] = [$pickerReader => 1, $pickerDenied => 0];
+		$grants['country.access.name'] = [$pickerReader => 1];
+		$db->query("UPDATE `{$prefix}demo_country` SET access = CASE name WHEN 'Namibia' THEN 1 ELSE 3 END
+			WHERE name IN ('Namibia', 'South Africa')");
 		$grants['core.api'] = [$reader => 1, $denied => 1, $noComponent => 0];
 		$grants['core.manage'] = [$reader => 0, $denied => 1, $noComponent => 1];
 		foreach (['qareport', 'qadetail'] as $view)

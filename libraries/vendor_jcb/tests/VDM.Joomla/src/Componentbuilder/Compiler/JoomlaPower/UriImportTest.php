@@ -171,6 +171,9 @@ final class UriImportTest extends ArchitectureTestCase
 			'JCONTROLLERFORM_BEFORECANCEL',
 			'JCONTROLLERFORM_AFTERCANCEL',
 			'POSTSAVEHOOK',
+			'SITE_MODAL_SELECT_PERMISSION',
+			'SITE_PICKER_AFTER_SAVE',
+			'SITE_PICKER_EDIT_TRAIT',
 		] as $key)
 		{
 			$views->set('item|' . $key, '');

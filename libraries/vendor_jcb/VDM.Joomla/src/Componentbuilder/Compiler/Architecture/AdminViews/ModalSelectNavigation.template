@@ -1,0 +1,27 @@
+<?php
+$model = $this->getModel();
+$modalContext = $model->getModalContext();
+$modalNavigation = [];
+$modalTokenQuery = '';
+if ($modalContext !== null)
+{
+	$modalNavigation = $model->getModalNavigation();
+	$pageParams = $modalNavigation + [
+		'option' => $input->getCmd('option'),
+		'view' => $input->getCmd('view'),
+		'layout' => 'modal',
+		'tmpl' => 'component',
+		'titleKey' => $this->getModalTitleKey(),
+	];
+	if ($app->isClient('site'))
+	{
+		$token = {Session}::getFormToken();
+		$modalTokenQuery = '&' . $token . '=1';
+		$pageParams[$token] = '1';
+	}
+	foreach ($pageParams as $name => $value)
+	{
+		$this->pagination->setAdditionalUrlParam($name, $value);
+	}
+}
+?>

@@ -1,0 +1,47 @@
+<?php
+if ($modalContext !== null)
+{
+	$ordering = $this->state->get('list.ordering');
+	if ($ordering !== null)
+	{
+		$this->filterForm->setValue('fullordering', 'list', $ordering . ' ' . strtoupper($this->state->get('list.direction', 'ASC')));
+	}
+	$this->filterForm->setValue('limit', 'list', $this->state->get('list.limit'));
+	$hiddenFilters = $model->getModalHiddenFilters();
+	foreach ($this->filterForm->getGroup('filter') as $field)
+	{
+		$name = $field->fieldname;
+		if ($modalContext['visibility'] === 'hide_all' || in_array($name, $hiddenFilters, true))
+		{
+			$this->filterForm->removeField($name, 'filter');
+			unset($this->activeFilters[$name]);
+		}
+		else
+		{
+			$this->filterForm->setValue($name, 'filter', $this->state->get('filter.' . $name, $field->value));
+		}
+	}
+}
+if ($modalContext !== null && !$this->filterForm->getField('search', 'filter')) :
+	// Core's search bar removes its toggle and Clear button when Search is absent.
+	// Keep any remaining filter inputs visible and let Joomla handle changes and sorting.
+	$remainingFilters = $this->filterForm->getGroup('filter');
+	Html::_('searchtools.form', '#adminForm', ['orderFieldSelector' => '#list_fullordering']);
+?>
+	<div class="js-stools" role="search">
+		<div class="js-stools-container-bar">
+			<div class="btn-toolbar">
+				<?php if ($remainingFilters) : ?>
+					<button class="btn btn-primary" type="submit"><?php echo {Text}::_('JAPPLY'); ?></button>
+					<button class="btn btn-primary js-stools-btn-clear" type="button"><?php echo {Text}::_('JSEARCH_FILTER_CLEAR'); ?></button>
+				<?php endif; ?>
+				<?php echo {Layout}::render('joomla.searchtools.default.list', ['view' => $this]); ?>
+			</div>
+		</div>
+		<?php if ($remainingFilters) : ?>
+			<div class="js-stools-container-filters js-stools-container-filters-visible clearfix">
+				<?php echo {Layout}::render('joomla.searchtools.default.filters', ['view' => $this]); ?>
+			</div>
+		<?php endif; ?>
+	</div>
+<?php else : ?>

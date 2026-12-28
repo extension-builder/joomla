@@ -107,13 +107,14 @@ class GetForm implements GetFormInterface
 	 *
 	 * @param   string  $nameSingleCode  The single view code name.
 	 * @param   string  $nameListCode    The list view code name.
+	 * @param   string|null  $siteFormBody  Common statements before the site-only preparation and final return.
 	 *
 	 * @return  string
 	 *
 	 * @since   6.1.7
 	 * @since   6.2.0 Preserve denied and omitted PATCH metadata in API forms.
 	 */
-	public function get($nameSingleCode, $nameListCode)
+	public function get($nameSingleCode, $nameListCode, ?string &$siteFormBody = null)
 	{
 		// set component name
 		$component = $this->config->component_code_name;
@@ -152,6 +153,7 @@ class GetForm implements GetFormInterface
 				__LINE__,__CLASS__
 			)
 			. " The record being saved decides the permissions, so its id wins over the request.";
+		$idCheck = count($getForm);
 		$getForm[] = Indent::_(2)
 			. "if (is_array(\$data) && isset(\$data['id']) && (int) \$data['id'] > 0)";
 		$getForm[] = Indent::_(2) . "{";
@@ -412,6 +414,9 @@ class GetForm implements GetFormInterface
 		$getForm[] = Indent::_(2) . "{";
 		$getForm[] = Indent::_(3) . "\$this->setState('jcb.api.patch.form', \$form);";
 		$getForm[] = Indent::_(2) . "}";
+		$siteForm = $getForm;
+		$siteForm[$idCheck] = Indent::_(2) . "if (is_array(\$data) && isset(\$data['id']) && " . '###SITE_MODAL_PARENT_TEST###' . ")";
+		$siteFormBody = implode(PHP_EOL, $siteForm);
 		// setup the default script
 		$getForm[] = Indent::_(2) . "return \$form;";
 
@@ -629,4 +634,3 @@ class GetForm implements GetFormInterface
 			. "\$user = Joomla__"."_39403062_84fb_46e0_bac4_0023f766e827___Power::getApplication()->getIdentity();";
 	}
 }
-

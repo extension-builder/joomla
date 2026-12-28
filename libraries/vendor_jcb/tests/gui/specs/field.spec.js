@@ -114,6 +114,28 @@ for (const type of ['Note', 'Spacer']) {
 	});
 }
 
+test('ModalSelect offers optional contextual picker settings in the field editor', async ({ page }) => {
+	await openView(page, 'field');
+	await page.getByRole('tab', { name: 'Set Properties', exact: true }).click();
+	await chooseFieldType(page, 'ModalSelect');
+
+	for (const [name, [defaultValue, description]] of Object.entries({
+		unique_in_subform: ['false', 'Set true to hide choices already picked in other rows of this repeatable subform.'],
+		modal_filters: ['', 'Preset list filters with comma-separated mappings like country=row.country. Use row for the current row or group, parent for the enclosing row, or form for the root.'],
+		cascade_filters: ['', 'Use the same mappings as modal_filters. Fill in each source before opening the picker. Changing a source clears the selection.'],
+		modal_filter_visibility: ['show', 'Cascading filter controls stay hidden. Use show for other filters, hide_preset to hide presets too, or hide_all to hide all filters.']
+	})) {
+		const row = page.locator('.subform-repeatable-group').filter({
+			has: page.locator('select option:checked[value="' + name + '"]')
+		});
+		const value = row.locator('textarea[id$="__value"]');
+		await expect(value, name + ' is editable').toBeEditable();
+		await expect(value, name + ' defaults to the native picker behavior').toHaveValue(defaultValue);
+		await expect(row.locator('textarea[id$="__desc"]'),
+			name + ' explains how to configure the picker').toHaveValue(description);
+	}
+});
+
 test('Changing a Note to a Text field restores the database type requirement', async ({ page }) => {
 	await openView(page, 'field');
 	await selectFieldType(page, 'Note');

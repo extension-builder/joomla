@@ -34,7 +34,7 @@ use Joomla\CMS\Language\Text;
  * @since   4.0
  */
 class DisplayController extends BaseController
-{
+{###SITE_MODAL_SELECT_DISPATCH###
 	/**
 	 * The allowed edit views.
 	 *

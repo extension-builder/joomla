@@ -198,6 +198,67 @@ final class FieldCreatorTest extends CreatorTestCase
 	}
 
 	/**
+	 * Both field emitters propagate the nearest repeatable context through an intermediate subform.
+	 *
+	 * @return  void
+	 * @since   6.3.0
+	 */
+	public function testBothSubformBackendsEmitScopedNativeModalFields(): void
+	{
+		$config = $this->config(['lang_target' => 'admin']);
+		$groups = new Groups($this->createStub(DatabaseInterface::class));
+		$language = new Language($config);
+		$contents = new ContentMulti();
+		$contents->set('customfield_ModalSelect', []);
+		$custom = $this->inert(CustomFieldTypeFile::class);
+		(new ReflectionProperty($custom, 'contents'))->setValue($custom, $contents);
+		$name = $this->createStub(Name::class);
+		$name->method('get')->willReturnCallback(static fn (array &$field): string => $field['settings']->name);
+		$resolver = $this->createStub(Field::class);
+		$resolver->method('set')->willReturnCallback(function (array &$field): void
+		{
+			$inner = (string) $field['field'] === '1';
+			$definition = $this->fieldDefinition($inner ? 'details' : 'student', $inner ? 'subform' : 'ModalSelect');
+			$attributes = $inner ? ['fields' => '2', 'multiple' => 'false'] : [
+				'urlSelect' => 'index.php?option=com_school&amp;view=students',
+				'unique_in_subform' => 'true'
+			];
+			foreach ($attributes as $property => $value)
+			{
+				$definition['settings']->properties[] = ['name' => $property, 'example' => '', 'mandatory' => 0];
+				$definition['settings']->xml = str_replace('/>', $property . '="' . $value . '" />', $definition['settings']->xml);
+			}
+			$field = $definition;
+			$field['type_name'] = $field['settings']->type_name;
+		});
+		$common = [
+			$config, $language, $resolver, $groups, $name, new TypeName(),
+			new Attributes($config, new CompilerRegistry(), new ListFieldClass(), new DoNotEscape(),
+				new Placeholder($config), $this->createStub(Customcode::class), $language, $groups),
+			new ModalSelect($this->createStub(Structure::class), $contents)
+		];
+		foreach ([false, true] as $xmlBackend)
+		{
+			$tail = [$custom, $this->createStub(Counter::class), new ComponentFields()];
+			$renderer = $xmlBackend
+				? new FieldXML(...array_merge($common, [$this->xml()], $tail))
+				: new FieldString(...array_merge($common, $tail));
+			foreach (['true' => true, 'multiple' => true, 'TRUE' => false, 'false' => false] as $attribute => $repeatable)
+			{
+				$outer = ['type' => 'subform', 'name' => 'rows', 'multiple' => $attribute, 'fields' => '1'];
+				$options = null;
+				$field = $renderer->get('special', $outer, 'rows', 'subform', 'COM_SCHOOL', 'course', 'courses', [], $options);
+				$xml = $xmlBackend ? $field->fieldXML : new \SimpleXMLElement($field);
+				$picker = $xml->xpath('.//field[@name="student"]')[0];
+				$this->assertSame('ModalSelect', (string) $picker['type']);
+				$this->assertSame($repeatable ? 'true' : '', (string) $picker['data-jcb-unique-in-subform']);
+				$this->assertSame($repeatable ? 'id' : '', (string) $picker['data-jcb-key']);
+				$this->assertFalse(isset($picker['unique_in_subform']));
+			}
+		}
+	}
+
+	/**
 	 * Resolve field metadata, register its name, and dispatch the plain renderer.
 	 *
 	 * @return  void

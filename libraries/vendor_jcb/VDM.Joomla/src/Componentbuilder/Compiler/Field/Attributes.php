@@ -396,6 +396,18 @@ final class Attributes
 		$this->setPHP();
 
 		$this->extraAttributes();
+
+		// Existing installations may still have the older ModalSelect field type catalogue.
+		if ($this->typeName === 'ModalSelect')
+		{
+			foreach (ModalSelect::OPTIONS as $option)
+			{
+				if (!isset($this->attributes[$option]) && str_contains($this->settings->xml, $option . '="'))
+				{
+					$this->attributes[$option] = $this->getXmlValue($option);
+				}
+			}
+		}
 	}
 
 	/**
@@ -1197,4 +1209,3 @@ final class Attributes
 		}
 	}
 }
-

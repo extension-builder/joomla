@@ -405,9 +405,11 @@ final class Shared
 		$this->contentmulti->set($nameSingleCode . '|JMODELADMIN_GETFORM',
 			$this->getform->get(
 				$nameSingleCode,
-				$nameListCode
+				$nameListCode,
+				$siteFormBody
 			)
 		);
+		$this->contentmulti->set($nameSingleCode . '|SITE_GETFORM_BODY', $siteFormBody);
 
 		// JMODELADMIN_ALLOWEDIT <<<DYNAMIC>>>
 		$this->contentmulti->set($nameSingleCode . '|JMODELADMIN_ALLOWEDIT',
@@ -496,4 +498,3 @@ final class Shared
 		);
 	}
 }
-

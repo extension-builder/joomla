@@ -27,7 +27,7 @@ namespace ###NAMESPACEPREFIX###\Component\###ComponentNamespace###\Site\Controll
  */
 class ###View###Controller extends FormController
 {
-	use VersionableControllerTrait;
+	use VersionableControllerTrait;###SITE_PICKER_EDIT_TRAIT###
 
 	/**
 	 * The prefix to use with controller messages.
@@ -288,7 +288,7 @@ class ###View###Controller extends FormController
 	 * @since   11.1
 	 */
 	protected function postSaveHook(BaseDatabaseModel $model, $validData = [])
-	{###POSTSAVEHOOK###
+	{###SITE_PICKER_AFTER_SAVE######POSTSAVEHOOK###
 	}
-
+###SITE_MODAL_SELECT_PERMISSION###
 }
