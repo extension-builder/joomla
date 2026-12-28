@@ -31,10 +31,10 @@ the pinned Joomla 6.1.2 source checkout in `.runtime/joomla-cms`;
 `JPATH_LIBRARIES` and component administrator constants point to this
 repository's deployable library and `admin` trees. The test Composer project
 installs the Joomla Framework and CMS-runtime packages required by the imported
-class graph. The harness follows Joomla 6.1.2 constraints with four security updates
+class graph. The harness follows Joomla 6.1.2 constraints with five security updates
 limited to test dependencies. It requires `enshrined/svg-sanitize` at `^1.1.1`,
-`phpmailer/phpmailer` at `^7.4.0`, `symfony/yaml` at `^6.4.45` and
-`web-token/jwt-library` at `^4.3.1`. Its PSR-4 map
+`lcobucci/jwt` at `^5.6.2`, `phpmailer/phpmailer` at `^7.4.0`,
+`symfony/yaml` at `^6.4.45` and `web-token/jwt-library` at `^4.3.1`. Its PSR-4 map
 loads `Joomla\CMS` classes from the separate source checkout. The bootstrap
 rejects a checkout whose reported Joomla version is not exactly 6.1.2.
 

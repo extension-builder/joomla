@@ -40,7 +40,7 @@
 		"joomla/uri": "^4.0",
 		"joomla/utilities": "^4.0",
 		"laminas/laminas-diactoros": "^3.8.0",
-		"lcobucci/jwt": "^4.3.0",
+		"lcobucci/jwt": "^5.6.2",
 		"paragonie/sodium_compat": "^1.24.0",
 		"php-debugbar/php-debugbar": "^2.2.6",
 		"php-tuf/php-tuf": "^1.0.3",
