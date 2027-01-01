@@ -1,5 +1,6 @@
 # v6.3.0-alpha1
 
+- Allow an authorized API user to set the source when creating a language translation and preserve it on subsequent edits.
 - Add dedicated Joomla 6 compiler templates and generation settings.
 - Update generated Joomla 6 database queries to use native query creation and query-level limits.
 - Replace deprecated configuration and session calls in generated Joomla 6 extensions with native application access.

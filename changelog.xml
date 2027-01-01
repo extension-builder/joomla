@@ -368,6 +368,7 @@
     <type>component</type>
     <version>6.3.0-alpha1</version>
     <fix>
+      <item>Allow an authorized API user to set the source when creating a language translation and preserve it on subsequent edits.</item>
       <item>Fix Joomla 6 plugin event registration to restore JCB compiler hooks.</item>
       <item>Fix Joomla 7.0 deprecation notices in the Component Builder helper and generated helper methods.</item>
       <item>Fix legacy FOF encryption service initialization by removing unused dependency lookups.</item>
