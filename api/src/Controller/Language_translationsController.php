@@ -15,6 +15,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\MVC\Controller\ApiController;
 use VDM\Component\Componentbuilder\Administrator\Helper\ComponentbuilderHelper;
+use VDM\Component\Componentbuilder\Administrator\Model\Language_translationModel;
 
 // No direct access to this file
 \defined('_JEXEC') or die;
@@ -110,6 +111,17 @@ class Language_translationsController extends ApiController
 		if (isset($list['direction']) && in_array(strtolower((string) $list['direction']), ['asc', 'desc'], true))
 		{
 			$this->modelState->set('list.direction', strtolower((string) $list['direction']));
+		}
+
+		// Clients can check support without issuing a speculative POST. The
+		// item controller independently enforces both permissions on every add.
+		$user = $this->app->getIdentity();
+
+		if (defined(Language_translationModel::class . '::API_SOURCE_POLICY')
+			&& $user->authorise('language_translation.access', 'com_componentbuilder')
+			&& $user->authorise('language_translation.create', 'com_componentbuilder'))
+		{
+			$this->app->setHeader('X-JCB-Translation-Source', Language_translationModel::API_SOURCE_POLICY, true);
 		}
 
 		return parent::displayList();

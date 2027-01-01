@@ -31,6 +31,7 @@ use VDM\Component\Componentbuilder\Administrator\Helper\ComponentbuilderHelper;
 use Joomla\CMS\Helper\TagsHelper;
 use VDM\Joomla\Utilities\ArrayHelper as UtilitiesArrayHelper;
 use Joomla\CMS\Access\Exception\NotAllowed;
+use Tobscure\JsonApi\Exception\InvalidParameterException;
 
 // No direct access to this file
 \defined('_JEXEC') or die;
@@ -43,6 +44,14 @@ use Joomla\CMS\Access\Exception\NotAllowed;
 class Language_translationModel extends AdminModel
 {
 	use VersionableModelTrait;
+
+	/**
+	 * Source text is supplied once, on an authorized API create.
+	 *
+	 * @var    string
+	 * @since  6.3.0
+	 */
+	public const API_SOURCE_POLICY = 'create';
 
 	/**
 	 * The tab layout fields array.
@@ -199,6 +208,7 @@ class Language_translationModel extends AdminModel
 	 * @param   array    $options   Optional array of options for the form creation.
 	 *
 	 * @return  Form|boolean  A Form object on success, false on failure
+	 * @throws  InvalidParameterException  For an invalid API create request.
 	 * @since   1.6
 	 */
 	public function getForm($data = [], $loadData = true, $options = ['control' => 'jform'])
@@ -297,6 +307,27 @@ class Language_translationModel extends AdminModel
 				// Retain disabled metadata controls in administrator forms.
 				$form->setFieldAttribute('created', 'disabled', 'true');
 				$form->setFieldAttribute('created', 'filter', 'unset');
+			}
+		}
+
+		// Only the API may supply a new source. Keep the native safehtml filter.
+		if ($app->isClient('api'))
+		{
+			if ($jinput->getMethod() === 'POST')
+			{
+				if ($id !== 0 || !is_string($data['source'] ?? null) || preg_match('/\S/u', $data['source']) !== 1)
+				{
+					throw new InvalidParameterException(Text::sprintf('JLIB_FORM_VALIDATE_FIELD_INVALID', Text::_('COM_COMPONENTBUILDER_LANGUAGE_TRANSLATION_SOURCE_LABEL')));
+				}
+
+				$form->setFieldAttribute('source', 'disabled', 'false');
+				$form->setFieldAttribute('source', 'readonly', 'false');
+				$form->setFieldAttribute('source', 'required', 'true');
+			}
+			else
+			{
+				// Exclude both supplied and backfilled source values from binding.
+				$form->removeField('source');
 			}
 		}
 
