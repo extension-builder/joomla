@@ -74,3 +74,12 @@ translation edit, trash, delete and restoration of the fixture ACLs.
 Both changed PHP files passed syntax checks. The changelog parses and the
 browser spec passes its JavaScript syntax check. Hosted browser and unit
 results are recorded on the PR.
+
+## Hosted follow-up
+
+[The GUI workflow](https://github.com/extension-builder/joomla/actions/runs/53121630871)
+passed, including the new administrator form test. The first unit matrix
+stopped during the locked dependency audit. The only additional file modified,
+`libraries/vendor_jcb/tests/composer.lock`, updates the test dependency
+PHPMailer from 7.4.1 to 7.5.3 for GHSA-p23h-7qxh-jj2j. Composer validation and
+the locked audit passed locally. No installed component dependency changed.
